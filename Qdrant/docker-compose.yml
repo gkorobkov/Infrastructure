@@ -1,0 +1,20 @@
+services:
+  qdrant_dcsvc:
+    image: qdrant/qdrant:latest
+    container_name: qdrant_cntr
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - type: bind
+        source: ${QDRANT_DATA_PATH:?Set a data path inside this directory}
+        target: /qdrant/storage
+
+    networks:
+      - app-network
+    restart: unless-stopped
+
+networks:
+  app-network:
+    external: true
+    name: app-network
