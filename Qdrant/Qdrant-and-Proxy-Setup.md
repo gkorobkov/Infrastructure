@@ -2,68 +2,30 @@
 
 **AI Agents Lab — RAG (Retrieval-Augmented Generation)**
 
-Для практики требуется векторная база данных Qdrant для хранения эмбеддингов и семантического поиска. Выберите один из двух вариантов установки.
+Для практики требуется векторная база данных Qdrant для хранения эмбеддингов и семантического поиска. Выберите **только один** из двух вариантов установки:
+
+1. **Qdrant Local** — локально через Docker.
+2. **Qdrant Cloud** — облачная база данных без установки Docker.
 
 - [Лабораторные работы](https://ai-agents-lab.gkorobkov.ru/?page=labs)
 - [AI Agents Lab — GitHub](https://github.com/gkorobkov/AI-Agents-Lab)
 - [Infrastructure — GitHub](https://github.com/gkorobkov/Infrastructure)
 
-| Параметр | Qdrant Cloud | Qdrant Local |
+| Параметр | **1) Qdrant Local** | **2) Qdrant Cloud** |
 |---|---|---|
-| Размещение | Облако | Компьютер пользователя |
-| Стоимость | Бесплатный тариф при доступности | Бесплатно |
-| Регистрация | Да | Нет |
-| Docker | Не нужен | Нужен |
-| API Key | Нужен | По умолчанию нет |
-| URL | HTTPS | HTTP |
-| Облачный n8n | Доступен напрямую | Требует отдельной настройки |
+| Размещение | Компьютер пользователя | Облако |
+| Стоимость | Бесплатно | Бесплатный тариф при доступности |
+| Регистрация | Нет | Да |
+| Docker | Нужен | Не нужен |
+| API Key | По умолчанию нет | Нужен |
+| URL | HTTP | HTTPS |
+| Облачный n8n | Требует отдельной настройки | Доступен напрямую |
 
 Для облачного n8n рекомендуется Qdrant Cloud, для локального n8n можно выбрать Qdrant Local.
 
-## 1. Вариант 1 — Qdrant Cloud
+## 1. Вариант 1 — Qdrant Local через Docker
 
-### 1.1. Регистрация и создание кластера
-
-1. Откройте [cloud.qdrant.io](https://cloud.qdrant.io/).
-2. Зарегистрируйтесь через электронную почту, Google или GitHub.
-3. В разделе Clusters выберите **Create a Free Cluster**.
-4. Укажите имя `ai-agents-lab`, доступного провайдера и регион.
-5. Нажмите **Create Free Cluster** и дождитесь готовности кластера.
-6. Сохраните Database API Key, выданный при создании. Для лабораторной работы нужны права чтения и записи. При необходимости создайте ключ в разделе API Keys кластера.
-7. В информации о кластере скопируйте **Cluster Endpoint** целиком, включая порт, если он указан.
-
-### 1.2. Параметры подключения
-
-```text
-QDRANT_URL=https://YOUR_CLUSTER.cloud.qdrant.io
-QDRANT_API_KEY=YOUR_API_KEY
-```
-
-Это примеры: замените их своими значениями. Не публикуйте ключ в GitHub, презентациях, скриншотах и общих workflow.
-
-### 1.3. Проверка REST API
-
-Выполните в терминале (Windows PowerShell: используйте `curl.exe` вместо `curl`):
-
-```bash
-curl -H "api-key: YOUR_API_KEY" "https://YOUR_CLUSTER.cloud.qdrant.io/collections"
-```
-
-Подставьте точный Cluster Endpoint. Пример ответа пустой базы:
-
-```json
-{"result":{"collections":[]},"status":"ok","time":0.0001}
-```
-
-### 1.4. Dashboard
-
-Откройте Dashboard из личного кабинета кластера или добавьте `/dashboard` к его URL. В интерфейсе можно управлять коллекциями, смотреть точки, векторы и метаданные, выполнять REST-запросы.
-
-[Официальная инструкция Qdrant Cloud](https://qdrant.tech/documentation/cloud-quickstart/)
-
-## 2. Вариант 2 — Qdrant Local через Docker
-
-### 2.1. Установка Docker
+### 1.1. Установка Docker
 
 Если Docker уже установлен и работает, переходите к проверке.
 
@@ -98,7 +60,7 @@ sudo usermod -aG docker $USER
 
 Выйдите из системы и войдите снова. Группа docker предоставляет расширенные системные привилегии. Альтернатива: [официальный репозиторий Docker Engine](https://docs.docker.com/engine/install/ubuntu/).
 
-### 2.2. Проверка Docker
+### 1.2. Проверка Docker
 
 ```bash
 docker --version
@@ -107,14 +69,33 @@ docker run hello-world
 
 Ожидается сообщение `Hello from Docker!`.
 
-### 2.3. Загрузка и запуск Qdrant
+### 1.3. Загрузка и запуск Qdrant
 
-Команды одинаковы для Windows, macOS и Linux:
+Запустите Docker Desktop (Windows/macOS) или Docker Engine (Linux). Выберите команды **только для вашей операционной системы**.
+
+**Windows — PowerShell**
+
+```powershell
+docker pull qdrant/qdrant
+docker run -d --name qdrant --restart unless-stopped -p 127.0.0.1:6333:6333 -p 127.0.0.1:6334:6334 -v qdrant_storage:/qdrant/storage qdrant/qdrant
+docker ps
+curl.exe http://localhost:6333/collections
+```
+
+**macOS — Terminal**
 
 ```bash
 docker pull qdrant/qdrant
 docker run -d --name qdrant --restart unless-stopped -p 127.0.0.1:6333:6333 -p 127.0.0.1:6334:6334 -v qdrant_storage:/qdrant/storage qdrant/qdrant
+docker ps
+curl http://localhost:6333/collections
 ```
+
+**Linux — Terminal:** используйте те же команды, что и для macOS (при необходимости добавьте `sudo` перед командами Docker).
+
+Команда `docker run` выполняется один раз для создания контейнера. При последующих запусках используйте `docker start qdrant`. Если контейнер уже работает, повторно запускать его не требуется.
+
+Docker Volume создаётся автоматически, поэтому не нужно вручную создавать папку для хранения данных.
 
 | Параметр | Назначение |
 |---|---|
@@ -128,7 +109,7 @@ docker run -d --name qdrant --restart unless-stopped -p 127.0.0.1:6333:6333 -p 1
 
 Данные сохраняются при удалении контейнера, если сам volume не удалён. Локальная установка без аутентификации подходит только для доверенной учебной среды. Не публикуйте её в интернете.
 
-### 2.4. Проверка
+### 1.4. Проверка
 
 ```bash
 docker ps
@@ -141,7 +122,7 @@ curl http://localhost:6333/collections
 - [Dashboard](http://localhost:6333/dashboard)
 - [Список коллекций](http://localhost:6333/collections)
 
-### 2.5. Управление контейнером
+### 1.5. Управление контейнером
 
 | Действие | Команда |
 |---|---|
@@ -162,6 +143,47 @@ QDRANT_API_KEY=
 
 [Официальная инструкция Qdrant Local](https://qdrant.tech/documentation/quickstart/)
 
+## 2. Вариант 2 — Qdrant Cloud
+
+### 2.1. Регистрация и создание кластера
+
+1. Откройте [cloud.qdrant.io](https://cloud.qdrant.io/).
+2. Зарегистрируйтесь через электронную почту, Google или GitHub.
+3. В разделе Clusters выберите **Create a Free Cluster**.
+4. Укажите имя `ai-agents-lab`, доступного провайдера и регион.
+5. Нажмите **Create Free Cluster** и дождитесь готовности кластера.
+6. Сохраните Database API Key, выданный при создании. Для лабораторной работы нужны права чтения и записи. При необходимости создайте ключ в разделе API Keys кластера.
+7. В информации о кластере скопируйте **Cluster Endpoint** целиком, включая порт, если он указан.
+
+### 2.2. Параметры подключения
+
+```text
+QDRANT_URL=https://YOUR_CLUSTER.cloud.qdrant.io
+QDRANT_API_KEY=YOUR_API_KEY
+```
+
+Это примеры: замените их своими значениями. Не публикуйте ключ в GitHub, презентациях, скриншотах и общих workflow.
+
+### 2.3. Проверка REST API
+
+Выполните в терминале (Windows PowerShell: используйте `curl.exe` вместо `curl`):
+
+```bash
+curl -H "api-key: YOUR_API_KEY" "https://YOUR_CLUSTER.cloud.qdrant.io/collections"
+```
+
+Подставьте точный Cluster Endpoint. Пример ответа пустой базы:
+
+```json
+{"result":{"collections":[]},"status":"ok","time":0.0001}
+```
+
+### 2.4. Dashboard
+
+Откройте Dashboard из личного кабинета кластера или добавьте `/dashboard` к его URL. В интерфейсе можно управлять коллекциями, смотреть точки, векторы и метаданные, выполнять REST-запросы.
+
+[Официальная инструкция Qdrant Cloud](https://qdrant.tech/documentation/cloud-quickstart/)
+
 ## 3. Universal HTTP Proxy
 
 ### 3.1. Назначение
@@ -178,20 +200,29 @@ Proxy не требует Docker, регистрации или собствен
 
 ### 3.2. Скачать Infrastructure
 
-**ZIP:** откройте [Infrastructure](https://github.com/gkorobkov/Infrastructure), нажмите Code → Download ZIP и распакуйте архив. [Прямая ссылка на ZIP](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip).
+Выберите **один из двух альтернативных способов** скачивания. Выполнять оба не нужно. Если репозиторий уже скачан, переходите к запуску Proxy.
 
-**Git:**
+#### Вариант 1 — через Git (если Git установлен)
+
+Откройте PowerShell (Windows) или Terminal (macOS/Linux) в папке, куда хотите скачать проект:
 
 ```bash
 git clone https://github.com/gkorobkov/Infrastructure.git
 cd Infrastructure
 ```
 
-Скачивайте весь репозиторий, не отдельный скрипт.
+#### Вариант 2 — скачать ZIP (если Git не установлен)
+
+1. Откройте [Infrastructure](https://github.com/gkorobkov/Infrastructure).
+2. Нажмите **Code → Download ZIP** или [скачайте ZIP напрямую](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip).
+3. Распакуйте архив.
+4. Откройте PowerShell или Terminal в распакованной папке `Infrastructure-main` (имя может отличаться).
+
+В обоих случаях необходимо скачать весь репозиторий, а не отдельный скрипт. После скачивания переходите к разделу 3.3.
 
 ### 3.3. Запуск
 
-Выполните из корневой папки Infrastructure. Параметр `--allow-origin` разрешает запросы с сайта курса.
+Выполните из корневой папки скачанного репозитория (Infrastructure или Infrastructure-main). Параметр `--allow-origin` разрешает запросы с сайта курса.
 
 Windows (PowerShell):
 
@@ -248,10 +279,10 @@ curl -i "http://localhost:8080/proxy" -H "Origin: https://ai-agents-lab.gkorobko
 
 Используйте ноду **Qdrant Vector Store**. Создайте Qdrant credentials с URL и API Key. Для локальной базы без аутентификации ключ не нужен; если конкретная версия n8n требует заполнить поле, настройте локальную аутентификацию или используйте совместимый вариант подключения.
 
-| Параметр | Cloud | Local |
+| Параметр | Local | Cloud |
 |---|---|---|
-| Qdrant URL | Cluster Endpoint | `http://localhost:6333` |
-| API Key | Database API Key | Не нужен по умолчанию |
+| Qdrant URL | `http://localhost:6333` | Cluster Endpoint |
+| API Key | Не нужен по умолчанию | Database API Key |
 | Collection Name | `course_docs` (пример) | `course_docs` (пример) |
 
 Размерность векторов коллекции должна соответствовать выбранной модели эмбеддингов. Не смешивайте эмбеддинги разных моделей в одной коллекции.
@@ -284,7 +315,7 @@ docker network connect ai-agents-lab n8n
 
 ## 6. Чек-лист готовности
 
-- [ ] Выбран Qdrant Cloud или Qdrant Local.
+- [ ] Выбран Qdrant Local или Qdrant Cloud.
 - [ ] База данных запущена.
 - [ ] URL и, при необходимости, API Key получены.
 - [ ] REST API возвращает список коллекций.
