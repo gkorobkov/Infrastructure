@@ -6,7 +6,7 @@ root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/project with spaces" "$work/bin"
-cp "$root/n8n-docker-compose-deploy-mac.sh" "$root/.env.local.example" "$root/n8n-compose-local.yaml" "$work/project with spaces/"
+cp "$root/n8n-docker-compose-deploy-mac.sh" "$root/.env.example" "$root/n8n-compose-local.yaml" "$work/project with spaces/"
 project="$work/project with spaces"
 cat > "$work/bin/uname" <<'EOF'
 #!/bin/bash
@@ -31,12 +31,13 @@ reject() {
     [[ ! -d "$project/.n8n_macos_lock" ]]
 }
 launch check
-cp "$project/.env.local" "$work/original"
+grep -qx "N8N_DATA_PATH=./.vlm_data" "$project/.env"
+cp "$project/.env" "$work/original"
 key=$(sed -n 's/^N8N_ENCRYPTION_KEY=//p' "$work/original")
 token=$(sed -n 's/^N8N_RUNNERS_AUTH_TOKEN=//p' "$work/original")
 [[ $key =~ ^[a-f0-9]{64}$ && $token =~ ^[a-f0-9]{64}$ && $key != "$token" ]]
 launch check
-cmp "$project/.env.local" "$work/original"
+cmp "$project/.env" "$work/original"
 launch > "$work/deploy.log"
 grep -q 'up -d --pull always' "$N8N_TEST_TRACE"
 grep -q 'Local n8n is ready' "$work/deploy.log"
@@ -44,21 +45,24 @@ grep -q 'Local n8n is ready' "$work/deploy.log"
 launch status
 for setting in 'N8N_HOST=0.0.0.0' 'N8N_DOCKER_CONTEXT=remote' 'N8N_DATA_PATH=../outside' 'N8N_VERSION=latest' 'N8N_PORT=0'; do
     name=${setting%%=*}
-    sed "s|^$name=.*|$setting|" "$work/original" > "$project/.env.local"
+    sed "s|^$name=.*|$setting|" "$work/original" > "$project/.env"
     reject
 done
-cp "$work/original" "$project/.env.local"
-printf '\nN8N_PORT=5679\n' >> "$project/.env.local"
+cp "$work/original" "$project/.env"
+printf '\nN8N_PORT=5679\n' >> "$project/.env"
 reject
-cp "$work/original" "$project/.env.local"
-printf '\nN8N_TEST=$(touch SHOULD_NOT_EXIST)\n' >> "$project/.env.local"
+cp "$work/original" "$project/.env"
+printf '\nN8N_TEST=$(touch SHOULD_NOT_EXIST)\n' >> "$project/.env"
 reject
 [[ ! -e "$project/SHOULD_NOT_EXIST" ]]
-cp "$root/.env.local.example" "$project/.env.local"
-mkdir -p "$project/VLM_DATA"
-touch "$project/VLM_DATA/config"
+cp "$root/.env.example" "$project/.env"
+mkdir -p "$project/.vlm_data"
+touch "$project/.vlm_data/config"
 reject
-cp "$work/original" "$project/.env.local"
+cp "$work/original" "$project/.env"
 launch check
-cmp "$project/.env.local" "$work/original"
+cmp "$project/.env" "$work/original"
+mv "$project/.env" "$project/.env.local"
+launch check
+cmp "$project/.env" "$work/original"
 printf 'macOS launcher checks passed; no software installed or containers started.\n'

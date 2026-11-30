@@ -22,7 +22,7 @@ case "$mode" in deploy|check|status) ;; *) fail 'Usage: n8n-docker-compose-deplo
 [[ $(run 'Identify the operating system.' uname -s | tail -n 1) == Darwin ]] || fail 'This launcher requires macOS.'
 # Finder may not inherit the terminal PATH; use Docker Desktop bundled tools.
 export PATH="/Applications/Docker.app/Contents/Resources/bin:$HOME/Applications/Docker.app/Contents/Resources/bin:$HOME/.docker/bin:$PATH"
-env_file="$root/.env.local"
+env_file="$root/.env"
 compose_file="$root/n8n-compose-local.yaml"
 
 if [[ $mode == status ]]; then
@@ -41,9 +41,14 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-[[ ! -L $env_file ]] || fail '.env.local must not be a symbolic link.'
+[[ ! -L $env_file ]] || fail '.env must not be a symbolic link.'
 if [[ ! -f $env_file ]]; then
-    run 'Create local settings from the public template.' cp -- "$root/.env.local.example" "$env_file"
+    if [[ -f "$root/.env.local" ]]; then
+        [[ ! -L "$root/.env.local" ]] || fail 'Legacy .env.local must not be a symbolic link.'
+        run 'Preserve existing local settings and keys in .env.' cp -- "$root/.env.local" "$env_file"
+    else
+        run 'Create local settings from the public template.' cp -- "$root/.env.example" "$env_file"
+    fi
 fi
 
 # Parse data, never source/eval an env file. Accept simple quoted values and CRLF.
@@ -62,8 +67,12 @@ for ((i=0; i<${#keys[@]}; i++)); do
     key=${keys[$i]}; value=${values[$i]}
     if [[ $value == GENERATE_ON_FIRST_RUN ]]; then
         # Refuse key generation if data already exists; it cannot decrypt old credentials.
-        if [[ $key == N8N_ENCRYPTION_KEY && -d "$root/VLM_DATA" && -n $(ls -A "$root/VLM_DATA") ]]; then
-            fail 'Existing VLM_DATA found. Restore the original encryption key in .env.local.'
+        if [[ $key == N8N_ENCRYPTION_KEY ]]; then
+            for data_dir in "$root/.vlm_data" "$root/VLM_DATA"; do
+                if [[ -d "$data_dir" && -n $(ls -A "$data_dir") ]]; then
+                    fail 'Existing data found. Restore the original encryption key in .env.'
+                fi
+            done
         fi
         printf 'Goal: Generate an independent secret for %s.\nRUN: openssl rand -hex 32 (output hidden)\n' "$key"
         value=$(openssl rand -hex 32)
@@ -82,8 +91,8 @@ done
 [[ $N8N_DOCKER_CONTEXT == desktop-linux ]] || fail 'N8N_DOCKER_CONTEXT must be desktop-linux.'
 [[ $N8N_PROJECT_NAME =~ ^[a-z0-9][a-z0-9_-]*$ ]] || fail 'Invalid project name.'
 [[ $N8N_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'Use an exact n8n version.'
-[[ $N8N_DATA_PATH == ./VLM_DATA ]] || fail 'N8N_DATA_PATH must be ./VLM_DATA.'
-[[ ! -L "$root/VLM_DATA" ]] || fail 'VLM_DATA must not be a symbolic link.'
+[[ $N8N_DATA_PATH == ./.vlm_data || $N8N_DATA_PATH == ./VLM_DATA ]] || fail 'N8N_DATA_PATH must be ./.vlm_data or the legacy ./VLM_DATA.'
+[[ ! -L "$root/${N8N_DATA_PATH#./}" ]] || fail 'Data directory must not be a symbolic link.'
 [[ $N8N_OPEN_BROWSER == true || $N8N_OPEN_BROWSER == false ]] || fail 'N8N_OPEN_BROWSER must be true or false.'
 for key in N8N_PORT N8N_DOCKER_TIMEOUT_SECONDS N8N_STARTUP_TIMEOUT_SECONDS; do
     value=${!key}
@@ -124,7 +133,7 @@ done
 dc=(docker --context desktop-linux compose --project-directory "$root" --env-file "$env_file" -f "$compose_file" -p "$N8N_PROJECT_NAME")
 run 'Check Docker Compose availability.' docker --context desktop-linux compose version
 run 'Validate Compose without displaying secrets.' "${dc[@]}" config --quiet
-run 'Create the persistent local data directory.' mkdir -p -- "$root/VLM_DATA"
+run 'Create the persistent local data directory.' mkdir -p -- "$root/${N8N_DATA_PATH#./}"
 if ! run 'Download images and start n8n and its runner.' "${dc[@]}" up -d --pull always; then
     run 'Show container state.' "${dc[@]}" ps || true
     fail 'Compose failed. Resolve the displayed error and rerun.'

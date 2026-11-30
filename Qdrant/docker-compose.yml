@@ -7,7 +7,7 @@ services:
       - "127.0.0.1:6334:6334"
     volumes:
       - type: bind
-        source: ${QDRANT_DATA_PATH:-./Data}
+        source: ${QDRANT_DATA_PATH:-./.vlm_data}
         target: /qdrant/storage
 
     networks:

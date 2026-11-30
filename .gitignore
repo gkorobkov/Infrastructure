@@ -18,3 +18,5 @@ id_ed25519
 VLM_DATA/
 .n8n_macos_lock/
 .n8n_env.*
+.vlm_data/
+Qdrant/Data/

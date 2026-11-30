@@ -6,10 +6,14 @@ REM Example: Qdrant\qdrant-dck-cmps-down-win.cmd
 
 setlocal EnableExtensions
 
+pushd "%~dp0" || exit /b 1
 set "SCRIPT_DIR=%~dp0"
 set "COMPOSE_FILE=%SCRIPT_DIR%docker-compose.yml"
 
 echo docker compose -f "%COMPOSE_FILE%" down
 docker compose -f "%COMPOSE_FILE%" down
 
-endlocal
+set "RESULT=%ERRORLEVEL%"
+popd
+pause
+exit /b %RESULT%

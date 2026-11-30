@@ -2,7 +2,7 @@
 Install/check Docker Desktop and deploy local n8n on Windows 11.
 Run n8n-docker-compose-deploy-win.cmd, or: powershell -NoProfile -ExecutionPolicy Bypass -File .\n8n-docker-compose-deploy-win.ps1
 Example: double-click n8n-docker-compose-deploy-win.cmd; the UI opens after readiness succeeds.
-Settings/secrets are stored in .env.local. No server settings are loaded.
+Settings/secrets are stored in .env. No server settings are loaded.
 #>
 [CmdletBinding()]
 param([switch]$PrepareMachine, [switch]$SetupStatus, [switch]$CancelSetup, [switch]$DiagnosticsAdmin, [string]$DiagnosticsLogName)
@@ -284,7 +284,7 @@ function Read-LocalConfig {
     foreach ($line in [IO.File]::ReadAllLines($Path)) {
         if (-not $line.Trim() -or $line.TrimStart().StartsWith('#')) { continue }
         $parts = $line.Split([char[]]'=', [int]2)
-        if ($parts.Count -ne 2 -or $parts[0] -notmatch '^N8N_[A-Z0-9_]+$') { throw 'Invalid .env.local entry.' }
+        if ($parts.Count -ne 2 -or $parts[0] -notmatch '^N8N_[A-Z0-9_]+$') { throw 'Invalid .env entry.' }
         $config[$parts[0]] = $parts[1].Trim().Trim([char]34, [char]39)
     }
     return $config
@@ -299,6 +299,7 @@ function Assert-LocalConfig {
         if (-not [int]::TryParse($Config[$key], [ref]$number) -or $number -lt 1) { throw "Invalid $key." }
         if ($key -eq 'N8N_PORT' -and $number -gt 65535) { throw 'Invalid N8N_PORT.' }
     }
+    if ($Config.N8N_DATA_PATH -cnotin @('./.vlm_data', './VLM_DATA')) { throw 'N8N_DATA_PATH must be ./.vlm_data or legacy ./VLM_DATA.' }
     if ($Config.N8N_OPEN_BROWSER -notin @('true', 'false')) { throw 'N8N_OPEN_BROWSER must be true or false.' }
     if ($Config.N8N_DOCKER_CONTEXT -ne 'desktop-linux') { throw 'N8N_DOCKER_CONTEXT must be desktop-linux to avoid deploying to a remote server.' }
     if ($Config.N8N_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Use an exact N8N_VERSION, for example 2.47.7.' }
@@ -310,9 +311,23 @@ function Assert-LocalConfig {
 
 function Initialize-LocalConfig {
     param([string]$Directory)
-    $path = Join-Path $Directory '.env.local'
-    if (-not (Test-Path -LiteralPath $path)) { Copy-Item -LiteralPath (Join-Path $Directory '.env.local.example') -Destination $path }
+    $path = Join-Path $Directory '.env'
+    if (-not (Test-Path -LiteralPath $path)) {
+        $legacy = Join-Path $Directory '.env.local'
+        if (Test-Path -LiteralPath $legacy) { Copy-Item -LiteralPath $legacy -Destination $path }
+        else { Copy-Item -LiteralPath (Join-Path $Directory '.env.example') -Destination $path }
+    }
     $text = [IO.File]::ReadAllText($path)
+    $initial = Read-LocalConfig $path
+    Assert-LocalConfig $initial
+    if ($initial.N8N_ENCRYPTION_KEY -eq 'GENERATE_ON_FIRST_RUN') {
+        foreach ($name in @('.vlm_data', 'VLM_DATA')) {
+            $data = Join-Path $Directory $name
+            if ((Test-Path -LiteralPath $data -PathType Container) -and @(Get-ChildItem -LiteralPath $data -Force).Count -gt 0) {
+                throw 'Existing data found. Restore the original encryption key in .env.'
+            }
+        }
+    }
     # Resolve every exact placeholder, including in an existing runtime file.
     $pattern = '(?m)^(?<prefix>N8N_[A-Z0-9_]+=[ \t]*)(?<value>GENERATE_ON_FIRST_RUN|"GENERATE_ON_FIRST_RUN"|''GENERATE_ON_FIRST_RUN'')(?<suffix>[ \t]*)(?=\r?$)'
     $updated = [regex]::Replace($text, $pattern, [Text.RegularExpressions.MatchEvaluator]{
@@ -454,13 +469,13 @@ function Start-LocalDeployment {
     }
     # Make the validated file authoritative over inherited N8N_* environment values.
     foreach ($key in $config.Keys) { [Environment]::SetEnvironmentVariable($key, $config[$key], 'Process') }
-    $compose = @('--context', $config.N8N_DOCKER_CONTEXT, 'compose', '--project-name', $config.N8N_PROJECT_NAME, '--env-file', (Join-Path $script:LocalRoot '.env.local'), '--file', (Join-Path $script:LocalRoot 'n8n-compose-local.yaml'))
-    $null = Invoke-Native $cli ($compose + @('config', '--quiet')) -Purpose 'Validate n8n-compose-local.yaml with .env.local without printing rendered passwords or tokens. No containers are started by this check.'
+    $compose = @('--context', $config.N8N_DOCKER_CONTEXT, 'compose', '--project-name', $config.N8N_PROJECT_NAME, '--env-file', (Join-Path $script:LocalRoot '.env'), '--file', (Join-Path $script:LocalRoot 'n8n-compose-local.yaml'))
+    $null = Invoke-Native $cli ($compose + @('config', '--quiet')) -Purpose 'Validate n8n-compose-local.yaml with .env without printing rendered passwords or tokens. No containers are started by this check.'
     $result = Invoke-ConsoleCommand $cli ($compose + @('up', '-d', '--wait', '--wait-timeout', $config.N8N_STARTUP_TIMEOUT_SECONDS)) -Purpose 'Download missing images, create or reuse the persistent data volume, start n8n and its Code-node runner, and wait for n8n readiness. Existing User data is preserved.'
     if ($result.Code -ne 0) {
         $logs = Invoke-Native $cli ($compose + @('logs', '--tail', '60')) -AllowFailure -Purpose 'Display recent container logs to explain why n8n or its runner failed to start.'
         Write-Host $logs.Text
-        throw 'Local n8n did not start. Check the error above; a port conflict can be resolved by changing N8N_PORT in .env.local.'
+        throw 'Local n8n did not start. Check the error above; a port conflict can be resolved by changing N8N_PORT in .env.'
     }
     $url = 'http://localhost:' + $config.N8N_PORT + '/'
     $healthUrl = $url + 'healthz/readiness'

@@ -4,6 +4,7 @@
 # Usage: sh Qdrant/qdrant-check-mac.command
 set -eu
 cd "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+export PATH="/Applications/Docker.app/Contents/Resources/bin:$HOME/Applications/Docker.app/Contents/Resources/bin:$HOME/.docker/bin:$PATH"
 echo "Check container"
 docker compose -f docker-compose.yml ps
 [ "$(docker inspect qdrant_cntr --format '{{.State.Status}}')" = running ]

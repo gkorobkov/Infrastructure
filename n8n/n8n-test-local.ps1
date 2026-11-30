@@ -9,13 +9,14 @@ $ErrorActionPreference = 'Stop'
 $testDirectory = Join-Path ([IO.Path]::GetTempPath()) ('n8n-local-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $testDirectory | Out-Null
 try {
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '.env.local.example') -Destination $testDirectory
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '.env.example') -Destination $testDirectory
     $first = Initialize-LocalConfig $testDirectory
     $second = Initialize-LocalConfig $testDirectory
+    if ($first.N8N_DATA_PATH -cne './.vlm_data') { throw 'Unexpected default data path.' }
     if ($first.N8N_ENCRYPTION_KEY -ne $second.N8N_ENCRYPTION_KEY) { throw 'Encryption key changed on rerun.' }
     if ($first.N8N_RUNNERS_AUTH_TOKEN -ne $second.N8N_RUNNERS_AUTH_TOKEN) { throw 'Runner token changed on rerun.' }
     if ($first.N8N_ENCRYPTION_KEY -eq $first.N8N_RUNNERS_AUTH_TOKEN) { throw 'Secrets were reused.' }
-    $runtimePath = Join-Path $testDirectory '.env.local'
+    $runtimePath = Join-Path $testDirectory '.env'
     $originalText = [IO.File]::ReadAllText($runtimePath)
     if ($originalText.Contains('GENERATE_ON_FIRST_RUN')) { throw 'First-run placeholders remain.' }
     if ($first.N8N_ENCRYPTION_KEY -cnotmatch '^[a-f0-9]{64}$' -or $first.N8N_RUNNERS_AUTH_TOKEN -cnotmatch '^[a-f0-9]{64}$') { throw 'Invalid generated secrets.' }
@@ -39,6 +40,9 @@ try {
         try { Assert-LocalConfig $bad } catch { $rejected = $true }
         if (-not $rejected) { throw ('Unsafe setting was accepted: ' + $case[0]) }
     }
+    Move-Item -LiteralPath $runtimePath -Destination (Join-Path $testDirectory '.env.local')
+    $legacy = Initialize-LocalConfig $testDirectory
+    if ($legacy.N8N_ENCRYPTION_KEY -cne $first.N8N_ENCRYPTION_KEY) { throw 'Legacy key not preserved.' }
     $quoted = Format-ProcessArguments @('-File', 'C:\User Files\n8n\n8n-docker-compose-deploy-win.ps1')
     if ($quoted -ne '"-File" "C:\User Files\n8n\n8n-docker-compose-deploy-win.ps1"') { throw 'Path quoting failed.' }
     $explanation = @(& { Write-LocalCommand -Command 'wsl.exe --version' -Purpose 'Check WSL compatibility before downloading anything.' } 6>&1)
@@ -128,7 +132,7 @@ exit 7
     if ((($silentWait | Select-Object -SkipLast 1) -join "`n").Contains('Still working')) { throw 'Timer messages remain enabled for native progress windows.' }
     $cli = Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin\docker.exe'
     if (Test-Path -LiteralPath $cli) {
-        $null = Invoke-Native $cli @('compose', '--env-file', (Join-Path $testDirectory '.env.local'), '--file', (Join-Path $PSScriptRoot 'n8n-compose-local.yaml'), 'config', '--quiet')
+        $null = Invoke-Native $cli @('compose', '--env-file', (Join-Path $testDirectory '.env'), '--file', (Join-Path $PSScriptRoot 'n8n-compose-local.yaml'), 'config', '--quiet')
     }
     Write-Host 'Local launcher checks passed; no software installed and no containers started.'
 } finally {
