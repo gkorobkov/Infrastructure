@@ -32,4 +32,4 @@ See [proxy setup and usage](proxy/proxy-readme.md).
 
 Local Qdrant vector database deployment with Docker Compose and persistent storage for RAG, semantic search and embedding-based lookup.
 
-See [Qdrant setup and usage](Qdrant/README.md) and [Qdrant and Proxy setup for AI Agents Lab (Russian)](Qdrant/Qdrant-and-Proxy-Setup.md).
+See [Qdrant setup and usage](Qdrant/README_Qdrant.md) and [Qdrant and Proxy setup for AI Agents Lab (Russian)](Qdrant/Qdrant-and-Proxy-Setup.md).

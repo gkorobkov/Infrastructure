@@ -18,7 +18,7 @@ Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\n8n\n8n-test-local.ps
 
 ## Coding Style & Naming Conventions
 
-Use English for documentation, comments and console output. Keep executable scripts' descriptions, usage and concrete examples at the start. Show each external command and its purpose before execution using the existing `Goal:` and `RUN:` output helpers. Preserve direct-console execution where native percentage bars require it.
+Use English for comments and console output by default; maintain documentation in English and Russian as described below, preserving existing language-specific exceptions. Keep executable scripts' descriptions, usage and concrete examples at the start. Show each external command and its purpose before execution using the existing `Goal:` and `RUN:` output helpers. Preserve direct-console execution where native percentage bars require it.
 
 PowerShell uses strict mode and terminating errors. Preserve the existing handling of shared log files, process creation-time checks and directory-specific cancellation. Follow `.editorconfig` and `.gitattributes`: Windows launcher files use CRLF; shell scripts use LF. Do not replace an existing runtime encryption key while changing deployment behavior.
 
@@ -32,7 +32,7 @@ For `tunnels`, follow the Russian-language specification: user-facing documentat
 
 Keep the root `README.md` as a stable directory index. For each project directory, use a heading matching its directory name, a short general description and a relative link to its own documentation. Update the root index only when directories, their purpose or documentation links change.
 
-Keep installation, configuration, commands, troubleshooting, verification and planned work in the corresponding project directory. Name each directory's main documentation file `<service>-readme.md`, using the short service or entity name first; for example, `n8n/n8n-readme.md`. Use lowercase filenames and update all links when renaming documentation. Maintain detailed documentation alongside changes to that project instead of duplicating it in the root README.
+Keep installation, configuration, commands, troubleshooting, verification and planned work in the corresponding project directory. Name new or migrated service README files `README_<Software>.md` (English, e.g. `README_Qdrant.md`) and `README_<Software>_RU.md` (Russian). Keep root `README.md` as the English index. Maintain both language versions as the target standard; preserve existing English and Russian documents and do not create missing Russian versions during the current naming migration unless requested. Update all links when renaming documentation.
 
 ## Environment Variables and Persistent Storage
 
@@ -42,7 +42,7 @@ Declare all persistent mounts explicitly as bind mounts with `type`, `source` an
 
 ## File Naming and Agent Communication
 
-Start project-specific filenames with the entity or short service name, followed by the action or role, then the environment when applicable. Use lowercase words separated by hyphens: `n8n-docker-compose-deploy-win.ps1`, `n8n-docker-compose-deploy-win.cmd`, `n8n-test-local.ps1`, `n8n-compose-local.yaml` and `n8n-readme.md`. Keep conventional discovery filenames such as root `README.md`, `AGENTS.md`, `.env.local`, `.env.local.example`, `.gitignore` and `.editorconfig` unchanged. When renaming files, update all references, process identity checks, diagnostic commands, tests and documentation together.
+Name command files `<software>[-<short-tool-or-method>]-<action>-<os>.<extension>`, lowercase and hyphen-separated. Omit the method when unnecessary. Examples: `qdrant-check-win.cmd`, `qdrant-dck-cmps-up-win.cmd`, `qdrant-dck-cmps-down-win.cmd`, `qdrant-dck-cmps-up-mac.command`. Use `win`, `mac`, or `linux` as OS suffixes. README files alone use underscores under the README convention above. Preserve conventional discovery/configuration filenames (root README.md, AGENTS.md, docker-compose.yml, environment files, etc.). Apply the new naming scheme to Qdrant first; migrate other directories only when explicitly requested. Update all references, process identity checks, tests and documentation together.
 
 Record new or changed repository rules and persistent user preferences in `AGENTS.md` as part of the task. Explicitly tell the user in your response that you updated `AGENTS.md` and which rules you recorded. Also state which MCP server you use for the task, including Serena, and distinguish actual MCP operations from local shell commands and browser tools. Use Serena first for code search, navigation, semantic analysis and supported edits; read its initial instructions and `global/user_preferences/serena` memory before first use. If Serena is unavailable, check the connection, attempt to restore it and report any remaining limitation.
 
@@ -55,8 +55,12 @@ Use Universal HTTP Proxy and universal-http-proxy in product names, package iden
 The `proxy/` directory is a provider-neutral, loopback-only browser HTTP proxy. Keep `proxy/src` independent of every particular UI, website and named external API; the client sends the Original URL in `X-Proxy-Target-URL`. Maintain exact Origin/Host checks, public-address-only DNS pinning and per-redirect validation. Never remove SSRF protections or log API keys, request bodies, response bodies or query secrets for debugging. No Docker, YAML configuration, certificate setup or web dashboard for the initial user scenario. Use the service prefix and lowercase hyphen-separated names in new service files. The main runbook is `proxy/proxy-readme.md`; update it and its tests whenever behavior changes. Run `cd proxy && npm test` before committing proxy changes. Build executable artifacts only on their target operating systems and never claim an unverified binary is usable.
 The generic HTTP proxy must not mention, bundle, or preauthorize named third-party client websites. Public web origins are explicitly approved through repeatable `--allow-origin` or `PROXY_ALLOWED_ORIGINS`; default origins are loopback development sites only. Keep executable names, package identifiers, logs, API service IDs, examples and CI artifacts generic.
 
-Use hyphens (-) as the default word separator in all project-specific filenames, including command launchers, helpers, source files, tests, Compose files, CI workflows and documentation. Preserve conventional discovery filenames, environment variable names and existing persistent data directory names. Update references, import paths, glob patterns, process identity checks, commands and documentation together when renaming files.
+Use hyphens (-) as the default word separator in project-specific filenames except README files, which use underscores as specified above. Preserve conventional discovery filenames, environment variable names and existing persistent data directory names. Update references, import paths, glob patterns, process identity checks, commands and documentation together when renaming files.
 
 Proxy defaults must support exact HTTP(S) loopback browser origins (localhost, 127.0.0.1 and [::1]) on arbitrary ports, rejecting lookalike hosts and non-origin URLs. Keep public origins explicitly approved. CLI launches must persist diagnostic logs by default, print their path and record request IDs/status/error codes without headers, target URLs, query strings or bodies.
 
 Do not prepopulate or print fixed loopback development origins for the proxy. Show the additional exact browser origins section only when origins are explicitly configured.
+
+## Launcher-first runbooks
+
+For multi-command setup and operations, provide a single launcher for Windows and macOS wherever applicable. Document the one-command option first, then an explicitly alternative manual sequence that performs the same operations with the same configuration and persistent storage. For repository downloads, show Git clone first and ZIP second, explicitly stating that only one is needed. Preserve existing data and do not silently migrate storage.

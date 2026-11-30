@@ -69,70 +69,79 @@ docker run hello-world
 
 Ожидается сообщение `Hello from Docker!`.
 
-### 1.3. Загрузка и запуск Qdrant
+### 1.3. Скачивание Infrastructure
 
-Запустите Docker Desktop (Windows/macOS) или Docker Engine (Linux). Выберите команды **только для вашей операционной системы**.
+Выберите один способ: Git (предпочтительно) или ZIP. Оба выполнять не нужно.
 
-**Windows — PowerShell**
+**Git:**
+
+```bash
+git clone https://github.com/gkorobkov/Infrastructure.git
+cd Infrastructure
+```
+
+**ZIP:** [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), распакуйте и откройте терминал в корневой папке Infrastructure-main.
+
+### 1.4. Запуск Qdrant — одной командой (рекомендуется)
+
+Запустите Docker Desktop и дождитесь готовности. Из корня репозитория выполните команду для своей ОС.
+
+**Windows — PowerShell:**
 
 ```powershell
-docker pull qdrant/qdrant
-docker run -d --name qdrant --restart unless-stopped -p 127.0.0.1:6333:6333 -p 127.0.0.1:6334:6334 -v qdrant_storage:/qdrant/storage qdrant/qdrant
-docker ps
-curl.exe http://localhost:6333/collections
+.\Qdrant\qdrant-dck-cmps-up-win.cmd
 ```
 
-**macOS — Terminal**
+**macOS — Terminal:**
 
 ```bash
-docker pull qdrant/qdrant
-docker run -d --name qdrant --restart unless-stopped -p 127.0.0.1:6333:6333 -p 127.0.0.1:6334:6334 -v qdrant_storage:/qdrant/storage qdrant/qdrant
-docker ps
+sh Qdrant/qdrant-dck-cmps-up-mac.command
+```
+
+Скрипт создаёт сеть app-network при необходимости и запускает Qdrant через Docker Compose. При повторном запуске используется тот же контейнер и данные.
+
+### 1.5. Альтернативный вариант — вручную
+
+Если использовали скрипт, пропустите этот раздел. Команды выполняют те же действия с тем же Compose-файлом.
+
+**Windows — PowerShell:**
+
+```powershell
+docker network inspect app-network 2>$null
+if ($LASTEXITCODE -ne 0) { docker network create app-network }
+docker compose -f Qdrant/docker-compose.yml up -d
+```
+
+**macOS / Linux — Terminal:**
+
+```bash
+docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
+docker compose -f Qdrant/docker-compose.yml up -d
+```
+
+Docker автоматически скачает образ Qdrant при необходимости. Данные по умолчанию находятся в Qdrant/Data; если ранее использовался QDRANT_DATA_PATH, сохраните прежнее значение. Старый контейнер, созданный отдельной командой docker run, не переносит данные автоматически: не удаляйте его данные и освободите порт 6333 перед запуском Compose.
+
+### 1.6. Проверка и остановка
+
+Дождитесь готовности Qdrant.
+
+| Действие | Windows (PowerShell) | macOS (Terminal) |
+|---|---|---|
+| Проверка | `.\Qdrant\qdrant-check-win.cmd` | `sh Qdrant/qdrant-check-mac.command` |
+| Остановка | `.\Qdrant\qdrant-dck-cmps-down-win.cmd` | `sh Qdrant/qdrant-dck-cmps-down-mac.command` |
+
+Альтернатива — вручную:
+
+```bash
+docker compose -f Qdrant/docker-compose.yml ps
 curl http://localhost:6333/collections
 ```
 
-**Linux — Terminal:** используйте те же команды, что и для macOS (при необходимости добавьте `sudo` перед командами Docker).
-
-Команда `docker run` выполняется один раз для создания контейнера. При последующих запусках используйте `docker start qdrant`. Если контейнер уже работает, повторно запускать его не требуется.
-
-Docker Volume создаётся автоматически, поэтому не нужно вручную создавать папку для хранения данных.
-
-| Параметр | Назначение |
-|---|---|
-| `-d` | Фоновый запуск |
-| `--name qdrant` | Имя контейнера |
-| `--restart unless-stopped` | Автоматический перезапуск |
-| `6333` | REST API и Dashboard |
-| `6334` | gRPC API |
-| `127.0.0.1` | Доступ с хоста только через loopback |
-| `qdrant_storage:/qdrant/storage` | Docker Volume для постоянного хранения |
-
-Данные сохраняются при удалении контейнера, если сам volume не удалён. Локальная установка без аутентификации подходит только для доверенной учебной среды. Не публикуйте её в интернете.
-
-### 1.4. Проверка
-
-```bash
-docker ps
-curl http://localhost:6333/collections
-```
-
-В PowerShell используйте `curl.exe`.
+В Windows используйте curl.exe. Для остановки вручную: `docker compose -f Qdrant/docker-compose.yml down`. Данные сохраняются.
 
 - [REST API](http://localhost:6333)
 - [Dashboard](http://localhost:6333/dashboard)
 - [Список коллекций](http://localhost:6333/collections)
-
-### 1.5. Управление контейнером
-
-| Действие | Команда |
-|---|---|
-| Запуск | `docker start qdrant` |
-| Остановка | `docker stop qdrant` |
-| Перезапуск | `docker restart qdrant` |
-| Логи | `docker logs qdrant` |
-| Логи онлайн | `docker logs -f qdrant` |
-| Статус | `docker ps -a` |
-| Удаление контейнера | `docker rm -f qdrant` |
 
 Параметры подключения:
 
@@ -141,7 +150,9 @@ QDRANT_URL=http://localhost:6333
 QDRANT_API_KEY=
 ```
 
-[Официальная инструкция Qdrant Local](https://qdrant.tech/documentation/quickstart/)
+Локальная база без аутентификации предназначена для учебной среды; не публикуйте её в интернете.
+
+[Техническая документация Qdrant](README_Qdrant.md) · [Официальная инструкция](https://qdrant.tech/documentation/quickstart/)
 
 ## 2. Вариант 2 — Qdrant Cloud
 
@@ -200,7 +211,7 @@ Proxy не требует Docker, регистрации или собствен
 
 ### 3.2. Скачать Infrastructure
 
-Выберите **один из двух альтернативных способов** скачивания. Выполнять оба не нужно. Если репозиторий уже скачан, переходите к запуску Proxy.
+Выберите **один из двух альтернативных способов** скачивания. Выполнять оба не нужно. Если репозиторий уже скачан в разделе 1.3, переходите к запуску Proxy.
 
 #### Вариант 1 — через Git (если Git установлен)
 
@@ -290,12 +301,10 @@ curl -i "http://localhost:8080/proxy" -H "Origin: https://ai-agents-lab.gkorobko
 Если n8n работает в Docker, localhost внутри n8n — это сам контейнер n8n. Подключите оба контейнера к одной Docker-сети:
 
 ```bash
-docker network create ai-agents-lab
-docker network connect ai-agents-lab qdrant
-docker network connect ai-agents-lab n8n
+docker network connect app-network n8n
 ```
 
-Замените `n8n` фактическим именем контейнера. Если сеть уже существует, пропустите её создание. Используйте URL `http://qdrant:6333`.
+Замените `n8n` фактическим именем контейнера. Qdrant уже подключён к app-network через Compose. Если n8n уже в этой сети, пропустите команду. Используйте URL `http://qdrant_cntr:6333`.
 
 Для облачного n8n рекомендуется облачный Qdrant.
 
@@ -304,8 +313,8 @@ docker network connect ai-agents-lab n8n
 | Проблема | Решение |
 |---|---|
 | Docker daemon недоступен | Запустите Docker Desktop или Docker Engine |
-| Имя qdrant уже занято | Проверьте `docker ps -a`, запустите существующий контейнер |
-| Порт 6333 занят | Освободите порт или используйте другой внешний порт, например 6335 |
+| Имя qdrant_cntr уже занято | Проверьте `docker ps -a`, проверьте принадлежность существующего контейнера этому проекту |
+| Порт 6333 занят | Освободите порт; проверьте, не работает ли другой контейнер Qdrant |
 | HTTP 401/403 | Проверьте ключ кластера и его права |
 | CORS | Для публичного API запустите Proxy с разрешённым origin |
 | Proxy недоступен | Проверьте `/health` и порт в консоли |
