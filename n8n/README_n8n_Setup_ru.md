@@ -114,7 +114,7 @@ docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml
 ## 7. Дополнительные компоненты
 
 - Для RAG установите [Qdrant](../Qdrant/README_Qdrant_Setup_ru.md). Если обе системы запущены в Docker, используйте общую Docker-сеть согласно инструкции Qdrant.
-- Для внешних webhook-запросов к localhost см. [инструкции по туннелям](../tunnels/tunnels-readme.md). Обычный localhost не доступен из интернета.
+- Для внешних webhook-запросов к localhost см. [инструкции по туннелям](../tunnels/README_tunnels_Setup_ru.md). Обычный localhost не доступен из интернета.
 - Universal HTTP Proxy нужен для браузерных запросов к публичным API при CORS, а не для вызова локальных webhook или для серверных запросов n8n.
 
 ## 8. Troubleshooting — если запуск не удался
@@ -123,4 +123,4 @@ docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml
 
 Диагностика macOS из корня: `bash n8n/n8n-docker-compose-deploy-mac.sh status`. В Windows: `.\n8n\n8n-docker-compose-deploy-win.cmd status`. Не удаляйте данные и ключ шифрования для исправления ошибки.
 
-[Техническая документация n8n (EN)](n8n-readme.md) · [К оглавлению Infrastructure](../README_ru.md)
+[Техническая документация n8n (EN)](README_n8n.md) · [К оглавлению Infrastructure](../README_ru.md)

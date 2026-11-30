@@ -82,7 +82,7 @@ SSE (text/event-stream), JSON, multipart/form-data, binary downloads, headers an
 
 **Privacy:** browser JavaScript still knows any API key entered in the browser UI. A proxy does not make a client-side secret confidential from the originating website.
 
-## Problems and limitations
+## Troubleshooting — problems and limitations
 
 - **Browser reports CORS / Browser network-access:** check DevTools Network. Modern browsers may ask you to allow a public HTTPS site access to `localhost`. Grant access only to trusted websites. HTTP localhost works in many browsers but is not universally guaranteed.
 - **Proxy not reachable:** check the console, active port and `/health`. If the port changed, update the proxy URL in your client application.

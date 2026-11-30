@@ -25,19 +25,19 @@ See [Docker setup (Russian)](Docker/README_Docker_Setup_ru.md) or the official [
 
 Local n8n deployment on macOS and Windows 11 with Docker Desktop, persistent storage and automatic configuration.
 
-See [n8n setup and usage](n8n/n8n-readme.md) and [n8n setup (Russian)](n8n/README_n8n_Setup_ru.md).
+See [n8n setup and usage](n8n/README_n8n.md) and [n8n setup (Russian)](n8n/README_n8n_Setup_ru.md).
 
 ## tunnels
 
 Public HTTPS tunnels to local HTTP applications through Cloudflare Quick Tunnel, ngrok and localtunnel.
 
-See [tunnel setup and runbooks](tunnels/tunnels-readme.md).
+See [tunnel setup and runbooks (Russian)](tunnels/README_tunnels_Setup_ru.md).
 
 ## proxy
 
 Secure universal loopback HTTP proxy for optional browser API forwarding without Docker or per-provider configuration.
 
-See [proxy setup and usage](proxy/proxy-readme.md) and [Proxy setup (Russian)](proxy/README_proxy_Setup_ru.md).
+See [proxy setup and usage](proxy/README_proxy.md) and [Proxy setup (Russian)](proxy/README_proxy_Setup_ru.md).
 
 ## Qdrant
 

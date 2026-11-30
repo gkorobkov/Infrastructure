@@ -31,7 +31,7 @@ cd Infrastructure
 | n8n | Автоматизация workflow и AI-агенты | [Установка n8n](n8n/README_n8n_Setup_ru.md) |
 | Qdrant | Векторная база данных для RAG; Local или Cloud | [Установка Qdrant](Qdrant/README_Qdrant_Setup_ru.md) |
 | proxy | Запросы из браузера к внешним API при ограничениях CORS | [Установка Proxy](proxy/README_proxy_Setup_ru.md) |
-| tunnels | Публичные HTTPS-туннели к локальным приложениям | [Настройка туннелей](tunnels/tunnels-readme.md) |
+| tunnels | Публичные HTTPS-туннели к локальным приложениям | [Настройка туннелей](tunnels/README_tunnels_Setup_ru.md) |
 
 ## Материалы курса AI Agents Lab
 

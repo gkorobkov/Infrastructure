@@ -116,7 +116,7 @@ curl -i "http://localhost:8080/proxy" -H "Origin: https://ai-agents-lab.gkorobko
 
 **Важно:** Proxy блокирует localhost и приватные IP-адреса в качестве целей запросов. Не используйте его для локального Qdrant. Браузер может запросить разрешение на доступ к локальной сети; разрешайте его только доверенному сайту. HTTP localhost поддерживается не во всех браузерных конфигурациях. Proxy не является туннелем и не предоставляет облачному n8n доступ к локальному Qdrant.
 
-[Техническая документация Proxy (EN)](proxy-readme.md) · [К оглавлению Infrastructure](../README_ru.md)
+[Техническая документация Proxy (EN)](README_proxy.md) · [К оглавлению Infrastructure](../README_ru.md)
 
 
 ## 8. Troubleshooting

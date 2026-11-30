@@ -14,6 +14,12 @@
 
 # Local n8n for macOS
 
+### UI
+
+Install Docker Desktop using the official graphical installer. For an existing n8n deployment, open Docker Desktop → Containers, start the n8n project, and open the local n8n URL. For first-time deployment of this repository, use the launcher below to initialize settings safely.
+
+### Single launcher file
+
 Use `n8n-docker-compose-deploy-mac.command` in Finder or run the following from the repository root in Terminal:
 
 ```bash
@@ -53,6 +59,12 @@ Use your configured `N8N_PROJECT_NAME` if changed. Rerun the launcher to start a
 Verification: `bash n8n/n8n-test-macos.sh` runs isolated configuration and mocked deployment checks without installing software or starting containers. Real macOS installation, Finder permissions, Docker onboarding and native container execution still require testing on a Mac.
 
 # Local n8n for Windows 11 Users
+
+### UI
+
+Install Docker Desktop using its graphical installer. For an existing deployment, start the n8n project in Docker Desktop → Containers and open the local n8n URL. For initial setup, use the launcher below.
+
+### Single launcher file
 
 **Double-click `n8n-docker-compose-deploy-win.cmd`.** Keep the other files in the same `n8n` directory. You do not need a server, domain, Kubernetes, PostgreSQL, or manually generated passwords for this local setup.
 
@@ -140,3 +152,7 @@ Local webhook configuration will be added separately. This directory does not ye
 The new default is ./.vlm_data; legacy ./VLM_DATA is still accepted. Move data manually only after stopping and backing up the stack.
 
 Persistent storage uses an explicit bind mount from `N8N_DATA_PATH=./.vlm_data` to `/home/node/.n8n`. Relative paths resolve from the directory containing `n8n-compose-local.yaml`, even when launching from another directory. Keep the data directory and the original encryption key together when backing up or moving the installation. If an earlier deployment used a Docker-managed volume, copy its data into this directory with n8n stopped before starting with the bind mount; changing the mount alone does not transfer existing data.
+
+## Troubleshooting
+
+If Docker is not ready, complete Docker Desktop onboarding. If the n8n port is occupied, adjust N8N_PORT in .env. Check container logs in Docker Desktop. Preserve the existing encryption key and data directory when resolving errors. See the [Russian setup guide](README_n8n_Setup_ru.md) for additional steps.
