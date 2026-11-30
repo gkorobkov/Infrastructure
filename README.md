@@ -4,6 +4,7 @@
   - [n8n](#n8n)
   - [tunnels](#tunnels)
   - [proxy](#proxy)
+  - [Qdrant](#qdrant)
 
 # Infrastructure
 
@@ -26,3 +27,9 @@ See [tunnel setup and runbooks](tunnels/tunnels-readme.md).
 Secure universal loopback HTTP proxy for optional browser API forwarding without Docker or per-provider configuration.
 
 See [proxy setup and usage](proxy/proxy-readme.md).
+
+## Qdrant
+
+Local Qdrant vector database deployment with Docker Compose and persistent storage for RAG, semantic search and embedding-based lookup.
+
+See [Qdrant setup and usage](Qdrant/README.md) and [Qdrant and Proxy setup for AI Agents Lab (Russian)](Qdrant/Qdrant-and-Proxy-Setup.md).
