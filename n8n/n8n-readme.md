@@ -1,5 +1,7 @@
 # Table of contents
 
+[Russian setup guide](README_n8n_Setup_ru.md)
+
 - [Local n8n for macOS](#local-n8n-for-macos)
 - [Local n8n for Windows 11 Users](#local-n8n-for-windows-11-users)
   - [First-run Windows prompts](#first-run-windows-prompts)

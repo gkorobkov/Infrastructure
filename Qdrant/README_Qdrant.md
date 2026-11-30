@@ -4,7 +4,7 @@ Qdrant is a vector database for RAG, semantic search and embedding-based lookup.
 
 ## Prerequisites
 
-Install and start Docker Desktop on Windows or macOS (Docker Engine with Compose v2 on Linux). Clone the repository or download and extract its ZIP; choose only one download method. Run commands from the repository root.
+Install and start [Docker Desktop](../Docker/README_Docker_Setup_ru.md) on Windows or macOS (Docker Engine with Compose v2 on Linux). Clone the repository or download and extract its ZIP; choose only one download method. Run commands from the repository root.
 
 ## Quick start — one command
 
@@ -63,4 +63,4 @@ The default data directory is relative to the Compose file. Preserve any existin
 
 For n8n on the same Docker network use `http://qdrant_cntr:6333`.
 
-See [AI Agents Lab setup (Russian)](Qdrant-and-Proxy-Setup.md).
+See [AI Agents Lab setup (Russian)](README_Qdrant_Setup_ru.md).

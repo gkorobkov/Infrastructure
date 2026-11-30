@@ -1,5 +1,7 @@
 # Universal HTTP Proxy
 
+[Russian setup guide](README_proxy_Setup_ru.md)
+
 Small provider- and client-neutral HTTP relay for browser requests to public external HTTP(S) APIs without direct CORS support. No Docker, YAML, API registration, user account or HTTPS certificate required.
 
 ## Quick start

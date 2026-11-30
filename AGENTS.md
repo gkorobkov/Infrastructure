@@ -32,7 +32,7 @@ For `tunnels`, follow the Russian-language specification: user-facing documentat
 
 Keep the root `README.md` as a stable directory index. For each project directory, use a heading matching its directory name, a short general description and a relative link to its own documentation. Update the root index only when directories, their purpose or documentation links change.
 
-Keep installation, configuration, commands, troubleshooting, verification and planned work in the corresponding project directory. Name new or migrated service README files `README_<Software>.md` (English, e.g. `README_Qdrant.md`) and `README_<Software>_RU.md` (Russian). Keep root `README.md` as the English index. Maintain both language versions as the target standard; preserve existing English and Russian documents and do not create missing Russian versions during the current naming migration unless requested. Update all links when renaming documentation.
+Keep installation, configuration, commands, troubleshooting, verification and planned work in the corresponding project directory. Name new or migrated service README files `README_<Software>.md` (English, e.g. `README_Qdrant.md`) and `README_<Software>_ru.md` (Russian). Keep root `README.md` as the English index and `README_ru.md` as the Russian index. Maintain both language versions as the target standard; preserve existing English and Russian documents and create missing language versions only when requested during migration. Update all links when renaming documentation.
 
 ## Environment Variables and Persistent Storage
 
@@ -64,3 +64,7 @@ Do not prepopulate or print fixed loopback development origins for the proxy. Sh
 ## Launcher-first runbooks
 
 For multi-command setup and operations, provide a single launcher for Windows and macOS wherever applicable. Document the one-command option first, then an explicitly alternative manual sequence that performs the same operations with the same configuration and persistent storage. For repository downloads, show Git clone first and ZIP second, explicitly stating that only one is needed. Preserve existing data and do not silently migrate storage.
+
+## Component-specific setup guides
+
+Keep user-facing installation guides separate by software, in the corresponding component directory. Use `README_<Software>_Setup_ru.md` for Russian setup guides and `README_<Software>_Setup.md` for English setup guides when created; use the exact established software casing (e.g. Qdrant, Docker, n8n, proxy). The root English and Russian README files remain concise indexes and link to individual setup guides. Put Docker installation only in Docker/README_Docker_Setup_ru.md (link to it from dependent components), and explain that Docker is needed only for local containerized software. Most AI Agents Lab users use Macs: present macOS first (Apple Silicon and Intel), then Windows. Keep existing technical English runbooks and Russian instructions, and avoid duplicating whole setup procedures. Preserve old published documentation paths as short navigation pages when splitting existing guides. Course-specific client origins may appear only as explicitly selected examples in user-facing setup guides, never as defaults or in generic proxy runtime code.
