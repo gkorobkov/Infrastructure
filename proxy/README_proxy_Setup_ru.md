@@ -34,7 +34,18 @@ cd Infrastructure
 
 В обоих случаях необходимо скачать весь репозиторий, а не отдельный скрипт. После скачивания переходите к разделу 3.
 
-## 3. Запуск
+## 3. Работа через UI
+
+У Proxy нет собственного графического интерфейса. После запуска откройте страницу /health в браузере и включите Proxy в настройках доверенного Web UI, если он поддерживает такой режим. Для запуска без командной строки используйте файл ниже.
+
+## 4. Единый командный файл
+
+- macOS: в Finder откройте [proxy-interactive-start-mac.command](proxy-interactive-start-mac.command) двойным щелчком.
+- Windows: в Проводнике откройте [proxy-interactive-start-win.cmd](proxy-interactive-start-win.cmd) двойным щелчком.
+
+Введите origin доверенного сайта, например `https://ai-agents-lab.gkorobkov.ru`. Пустой ввод оставляет доступ только для loopback-origin. При необходимости подтвердите установку Node.js. Ожидается адрес Proxy в консоли и ответ /health со статусом ok. Не закрывайте окно, пока используете Proxy.
+
+## 5. Отдельные команды
 
 Выполните из корневой папки скачанного репозитория (Infrastructure или Infrastructure-main). Параметр `--allow-origin` явно разрешает запросы с выбранного доверенного сайта. Ниже пример для AI Agents Lab; для другого клиента укажите его точный origin (схема, домен и порт, если есть). Этот сайт не предразрешён по умолчанию.
 
@@ -72,7 +83,7 @@ node src/proxy-cli.js --allow-origin https://ai-agents-lab.gkorobkov.ru
 
 Команды подходят для Terminal и PowerShell. Если Node.js отсутствует, используйте основной скрипт или установите поддерживаемый Node.js с [официального сайта](https://nodejs.org/). npm install для запуска исходного Proxy не нужен.
 
-## 4. Проверка Proxy
+## 6. Проверка Proxy
 
 Откройте [http://localhost:8080/health](http://localhost:8080/health). Пример ответа:
 
@@ -94,7 +105,7 @@ curl -i "http://localhost:8080/proxy" -H "Origin: https://ai-agents-lab.gkorobko
 
 Подставьте свой URL, ключ и фактический порт прокси. Заголовок Origin должен соответствовать разрешённому источнику. Прокси возвращает статус и тело ответа Qdrant.
 
-## 5. Когда использовать Proxy
+## 7. Когда использовать Proxy
 
 | Сценарий | Proxy |
 |---|---|
@@ -107,3 +118,13 @@ curl -i "http://localhost:8080/proxy" -H "Origin: https://ai-agents-lab.gkorobko
 
 [Техническая документация Proxy (EN)](proxy-readme.md) · [К оглавлению Infrastructure](../README_ru.md)
 
+
+## 8. Troubleshooting
+
+| Проблема | Решение |
+|---|---|
+| Proxy недоступен | Проверьте /health и фактический порт из консоли |
+| CORS | Проверьте точный origin, разрешённый при запуске |
+| 401/403 | Проверьте ключ внешнего API |
+| Local Network Access | Разрешайте доступ только доверенному сайту |
+| Private destination blocked | Используйте прямой доступ к локальному сервису; не отключайте защиту Proxy |

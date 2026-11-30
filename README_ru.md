@@ -36,3 +36,5 @@ cd Infrastructure
 ## Материалы курса AI Agents Lab
 
 [Лабораторные работы](https://ai-agents-lab.gkorobkov.ru/?page=labs) · [GitHub курса](https://github.com/gkorobkov/AI-Agents-Lab)
+
+Для локальных контейнеров используется собственный `.env` в папке компонента (создаётся из `.env.example`, если отсутствует). Путь к данным по умолчанию — `./.vlm_data`. Существующие данные не переносятся автоматически. Инструкции: UI → готовый командный файл → отдельные команды → Troubleshooting.

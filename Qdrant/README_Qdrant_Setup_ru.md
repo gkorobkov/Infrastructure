@@ -42,9 +42,15 @@ cd Infrastructure
 
 **ZIP:** [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), распакуйте и откройте терминал в корневой папке Infrastructure-main.
 
-### 1.3. Запуск Qdrant — одной командой (рекомендуется)
+### 1.3. Запуск через UI
 
-Запустите Docker Desktop и дождитесь готовности. Из корня репозитория выполните команду для своей ОС.
+Откройте Docker Desktop → Containers. Если Qdrant уже был установлен, найдите проект Qdrant или контейнер qdrant_cntr и нажмите Start; затем откройте [Dashboard](http://localhost:6333/dashboard). Для первой установки именно конфигурации этого репозитория используйте готовый файл ниже: Docker Desktop UI не разворачивает произвольный Compose-файл из репозитория одним стандартным нажатием.
+
+### 1.4. Единый командный файл
+
+Запустите Docker Desktop и дождитесь готовности. В Finder откройте папку Qdrant и дважды нажмите [qdrant-dck-cmps-up-mac.command](qdrant-dck-cmps-up-mac.command); в Проводнике Windows — [qdrant-dck-cmps-up-win.cmd](qdrant-dck-cmps-up-win.cmd). Скрипт создаёт .env при необходимости, запускает контейнер, ждёт готовности API и открывает Dashboard. Ожидается Qdrant is ready.
+
+Если удобнее запускать файл из терминала, из корня репозитория:
 
 **macOS — Terminal:**
 
@@ -60,30 +66,34 @@ sh Qdrant/qdrant-dck-cmps-up-mac.command
 
 Скрипт создаёт сеть app-network при необходимости и запускает Qdrant через Docker Compose. При повторном запуске используется тот же контейнер и данные.
 
-### 1.4. Альтернативный вариант — вручную
+### 1.5. Отдельные команды — альтернатива
 
 Если использовали скрипт, пропустите этот раздел. Команды выполняют те же действия с тем же Compose-файлом.
 
 **Windows — PowerShell:**
 
 ```powershell
+cd Qdrant
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker network inspect app-network 2>$null
 if ($LASTEXITCODE -ne 0) { docker network create app-network }
-docker compose -f Qdrant/docker-compose.yml up -d
+docker compose --env-file .env -f docker-compose.yml up -d
 ```
 
 **macOS / Linux — Terminal:**
 
 ```bash
+cd Qdrant
+[ -f .env ] || cp .env.example .env
 docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
-docker compose -f Qdrant/docker-compose.yml up -d
+docker compose --env-file .env -f docker-compose.yml up -d
 ```
 
-Docker автоматически скачает образ Qdrant при необходимости. Данные по умолчанию находятся в Qdrant/Data; если ранее использовался QDRANT_DATA_PATH, сохраните прежнее значение. Старый контейнер, созданный отдельной командой docker run, не переносит данные автоматически: не удаляйте его данные и освободите порт 6333 перед запуском Compose.
+Docker автоматически скачает образ Qdrant при необходимости. Данные по умолчанию находятся в `Qdrant/.vlm_data`; параметр `QDRANT_DATA_PATH=./.vlm_data` задан в `.env.example`. Существующий `.env` не перезаписывается. Если данные ранее лежали в `Qdrant/Data`, укажите старый путь в `.env` либо перенесите данные после остановки контейнера и резервного копирования. Старый контейнер, созданный отдельной командой docker run, не переносит данные автоматически: не удаляйте его данные и освободите порт 6333 перед запуском Compose.
 
-### 1.5. Проверка и остановка
+### 1.6. Проверка и остановка
 
-Дождитесь готовности Qdrant.
+В UI Docker Desktop → Containers проверьте статус Running, логи и кнопку Stop. Для проверки API откройте Dashboard. Для командных файлов и команд проверки ниже вернитесь в корень репозитория. Дождитесь готовности Qdrant.
 
 | Действие | Windows (PowerShell) | macOS (Terminal) |
 |---|---|---|
@@ -181,7 +191,7 @@ docker network connect app-network n8n
 
 Для облачного n8n рекомендуется облачный Qdrant.
 
-## 4. Типовые проблемы
+## 4. Troubleshooting — типовые проблемы
 
 | Проблема | Решение |
 |---|---|

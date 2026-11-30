@@ -30,7 +30,7 @@ Keep all files together. The launcher uses macOS's built-in Bash and supports In
 
 If Docker is missing, the launcher asks before opening the official installation page. Install the download matching your processor, drag Docker to Applications, open it and complete onboarding, then rerun the launcher. Installation and license acceptance are interactive. See [Docker's macOS installation instructions and current requirements](https://docs.docker.com/desktop/setup/install/mac-install/). No Homebrew, WSL or PowerShell is required. The launcher supports Docker in `/Applications` or your user's `Applications` directory and always targets `desktop-linux`.
 
-The Mac and Windows launchers share `.env.local.example`, `.env.local` and `n8n-compose-local.yaml`. Windows-only env settings are ignored on macOS. Existing encryption keys and runner tokens are preserved; exact `GENERATE_ON_FIRST_RUN` placeholders receive separate random secrets. Do not move an existing database without its original encryption key. The Mac launcher refuses to generate a replacement encryption key when `VLM_DATA` is already populated. It accepts `N8N_DATA_PATH=./VLM_DATA` only and rejects a symbolic link for that directory. There is no automatic storage migration.
+The Mac and Windows launchers share `.env.example`, `.env` and `n8n-compose-local.yaml`. Windows-only env settings are ignored on macOS. Existing encryption keys and runner tokens are preserved; exact `GENERATE_ON_FIRST_RUN` placeholders receive separate random secrets. Do not move an existing database without its original encryption key. The Mac launcher refuses to generate a replacement encryption key when `.vlm_data` is already populated. It accepts `N8N_DATA_PATH=./.vlm_data` or the legacy `./VLM_DATA` and rejects a symbolic link for that directory. There is no automatic storage migration.
 
 Run these from any working directory using the actual path to the script:
 
@@ -39,16 +39,16 @@ bash n8n/n8n-docker-compose-deploy-mac.sh check  # Initialize/validate settings;
 bash n8n/n8n-docker-compose-deploy-mac.sh status # Inspect Docker engine; no installation or startup
 ```
 
-`check` creates `.env.local` if missing and resolves placeholders, so it changes local configuration. It does not render Compose. The Bash parser accepts `N8N_NAME=value` with optional enclosing quotes; it never executes shell expressions. Keep paths and values literal, without inline comments or variable expansion. The env file is saved with owner-only permissions. The UI binds to `127.0.0.1` only; a remote Docker context is rejected.
+`check` creates `.env` if missing and resolves placeholders, so it changes local configuration. It does not render Compose. The Bash parser accepts `N8N_NAME=value` with optional enclosing quotes; it never executes shell expressions. Keep paths and values literal, without inline comments or variable expansion. The env file is saved with owner-only permissions. The UI binds to `127.0.0.1` only; a remote Docker context is rejected.
 
 Use Ctrl+C to interrupt this launch. It does not stop Docker Desktop or containers already started. To stop the stack while retaining its data:
 
 ```bash
 cd n8n
-docker --context desktop-linux compose --env-file .env.local -f n8n-compose-local.yaml -p n8n-cmpsprj down
+docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml -p n8n-cmpsprj down
 ```
 
-Use your configured `N8N_PROJECT_NAME` if changed. Rerun the launcher to start again. Back up `.env.local` and `VLM_DATA` together with n8n stopped. If Docker times out, complete its onboarding; if n8n times out, inspect its container logs in Docker Desktop. If the port is occupied, change `N8N_PORT` in `.env.local`. The directory lock `.n8n_macos_lock` is removed on normal exit and Ctrl+C. After a power loss, remove that empty lock directory only after confirming no launcher from this directory is running. macOS has no `cancel` argument that terminates other processes.
+Use your configured `N8N_PROJECT_NAME` if changed. Rerun the launcher to start again. Back up `.env` and `.vlm_data` together with n8n stopped. If Docker times out, complete its onboarding; if n8n times out, inspect its container logs in Docker Desktop. If the port is occupied, change `N8N_PORT` in `.env`. The directory lock `.n8n_macos_lock` is removed on normal exit and Ctrl+C. After a power loss, remove that empty lock directory only after confirming no launcher from this directory is running. macOS has no `cancel` argument that terminates other processes.
 
 Verification: `bash n8n/n8n-test-macos.sh` runs isolated configuration and mocked deployment checks without installing software or starting containers. Real macOS installation, Finder permissions, Docker onboarding and native container execution still require testing on a Mac.
 
@@ -56,7 +56,7 @@ Verification: `bash n8n/n8n-test-macos.sh` runs isolated configuration and mocke
 
 **Double-click `n8n-docker-compose-deploy-win.cmd`.** Keep the other files in the same `n8n` directory. You do not need a server, domain, Kubernetes, PostgreSQL, or manually generated passwords for this local setup.
 
-The launcher checks Windows and virtualization, prepares WSL when necessary, installs Docker Desktop if it is missing, starts its Linux engine, and deploys n8n plus an external task runner. It creates `.env.local` and generates separate encryption/token values automatically. The browser opens after the readiness check succeeds:
+The launcher checks Windows and virtualization, prepares WSL when necessary, installs Docker Desktop if it is missing, starts its Linux engine, and deploys n8n plus an external task runner. It creates `.env` and generates separate encryption/token values automatically. The browser opens after the readiness check succeeds:
 
 Before each command, the console prints `Goal:` with a short explanation and `RUN:` with the actual executable and arguments. This covers system checks, administrator setup, WSL, installer download/signature verification, Docker startup, Compose validation/deployment, readiness testing and browser launch. Passwords and tokens are not included in these command lines. Native progress bars remain visible.
 
@@ -76,15 +76,15 @@ Use a Docker-supported Windows 11 release and at least 8 GB RAM. Internet access
 
 ## Run again
 
-Double-click the same file again. The project name and data path stay the same, preserving workflows, credentials, the owner account and SQLite data. Keep `.env.local`: its encryption key is required for saved credentials. Do not replace it with the server's `.env`.
+Double-click the same file again. The project name and data path stay the same, preserving workflows, credentials, the owner account and SQLite data. Keep `.env`: its encryption key is required for saved credentials. Keep the original encryption key. Do not copy unrelated server settings into this file.
 
 The stack listens only on this PC's loopback interface. HTTP without a TLS certificate is used for this local learning instance. Internet services cannot call these localhost webhooks directly.
 
 ## Settings
 
-The launcher creates `.env.local` from `.env.local.example` on its first run. Change settings only in `.env.local`; it is ignored by Git.
+The launcher creates `.env` from `.env.example` on its first run; if `.env.local` exists, its existing configuration is copied instead to preserve keys and storage path. Change settings only in `.env`; it is ignored by Git.
 
-On every deployment launch, the launcher checks for `.env.local` and copies `.env.local.example` only if the runtime file is missing. It then checks every `N8N_*` variable in `.env.local`: an exact, case-sensitive `GENERATE_ON_FIRST_RUN` value (also accepted in single or double quotes) is replaced with an independent cryptographically random 32-byte secret encoded as 64 hexadecimal characters. This also resolves placeholders in an existing file. Existing values, including the encryption key, are preserved; comments and values containing the marker as only part of their text are left unchanged. Subsequent launches reuse the saved secrets. Never reset the encryption key for an existing installation.
+On every deployment launch, the launcher checks for `.env` and copies `.env.example` only if the runtime file is missing. It then checks every `N8N_*` variable in `.env`: an exact, case-sensitive `GENERATE_ON_FIRST_RUN` value (also accepted in single or double quotes) is replaced with an independent cryptographically random 32-byte secret encoded as 64 hexadecimal characters. This also resolves placeholders in an existing file. Existing values, including the encryption key, are preserved; comments and values containing the marker as only part of their text are left unchanged. Subsequent launches reuse the saved secrets. Never reset the encryption key for an existing installation.
 
 | Setting | Default / effect |
 | --- | --- |
@@ -100,7 +100,7 @@ When changing `N8N_PORT`, the launcher prints and opens the new URL automaticall
 
 ## Terminal alternative
 
-Double-click is sufficient. If you prefer Windows PowerShell, run the following from the `n8n` directory. All settings are loaded from `.env.local`; there are no values to replace in this command.
+Double-click is sufficient. If you prefer Windows PowerShell, run the following from the `n8n` directory. All settings are loaded from `.env`; there are no values to replace in this command.
 
 ```powershell
 # Windows 11 PowerShell.
@@ -115,7 +115,7 @@ If another setup is running, the console prints a timestamped process snapshot a
 
 ## Files and verification
 
-`n8n-docker-compose-deploy-win.cmd` is the entry point. It calls `n8n-docker-compose-deploy-win.ps1`, which uses `n8n-compose-local.yaml` and `.env.local`. SQLite data lives in the local `./VLM_DATA` directory through an explicit bind mount at `/home/node/.n8n`. The local configuration stays in `.env.local`; no runtime server configuration is included in this repository.
+`n8n-docker-compose-deploy-win.cmd` is the entry point. It calls `n8n-docker-compose-deploy-win.ps1`, which uses `n8n-compose-local.yaml` and `.env`. SQLite data lives in the local `./.vlm_data` directory through an explicit bind mount at `/home/node/.n8n`. The local configuration stays in `.env`; no runtime server configuration is included in this repository.
 
 The verification script checks configuration, generated-key stability, loopback restrictions, context restrictions and Compose rendering without installing software or starting containers:
 
@@ -137,4 +137,6 @@ Local webhook configuration will be added separately. This directory does not ye
 
 ## Local storage and backups
 
-Persistent storage uses an explicit bind mount from `N8N_DATA_PATH=./VLM_DATA` to `/home/node/.n8n`. Relative paths resolve from the directory containing `n8n-compose-local.yaml`, even when launching from another directory. Keep the data directory and the original encryption key together when backing up or moving the installation. If an earlier deployment used a Docker-managed volume, copy its data into this directory with n8n stopped before starting with the bind mount; changing the mount alone does not transfer existing data.
+The new default is ./.vlm_data; legacy ./VLM_DATA is still accepted. Move data manually only after stopping and backing up the stack.
+
+Persistent storage uses an explicit bind mount from `N8N_DATA_PATH=./.vlm_data` to `/home/node/.n8n`. Relative paths resolve from the directory containing `n8n-compose-local.yaml`, even when launching from another directory. Keep the data directory and the original encryption key together when backing up or moving the installation. If an earlier deployment used a Docker-managed volume, copy its data into this directory with n8n stopped before starting with the bind mount; changing the mount alone does not transfer existing data.

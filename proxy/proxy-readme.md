@@ -4,6 +4,10 @@
 
 Small provider- and client-neutral HTTP relay for browser requests to public external HTTP(S) APIs without direct CORS support. No Docker, YAML, API registration, user account or HTTPS certificate required.
 
+## UI and interactive launch
+
+There is no standalone graphical UI. Use the browser health endpoint to verify the proxy. Double-click `proxy-interactive-start-mac.command` (Finder) or `proxy-interactive-start-win.cmd` (Explorer) to enter an explicitly approved browser origin, or leave it empty for loopback origins only. The files call the existing launchers. Then use your trusted client UI.
+
 ## Quick start
 
 **macOS (Apple Silicon and Intel):** download/clone the complete repository and double-click `proxy/proxy-start-mac.command`. If executable permissions were lost when downloading a ZIP, run `sh proxy/proxy-start-mac.command` in Terminal from the repository root. No Homebrew or administrator password is needed. Automatic installation of Node.js 24 requires macOS 13.5+, as specified in [Node.js platform requirements](https://github.com/nodejs/node/blob/v24.22.3/BUILDING.md#platform-list). Older systems need a compatible preinstalled Node.js 22+ or an OS update.

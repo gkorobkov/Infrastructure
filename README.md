@@ -44,3 +44,5 @@ See [proxy setup and usage](proxy/proxy-readme.md) and [Proxy setup (Russian)](p
 Local Qdrant vector database deployment with Docker Compose and persistent storage for RAG, semantic search and embedding-based lookup.
 
 See [Qdrant setup and usage](Qdrant/README_Qdrant.md) and [Qdrant setup (Russian)](Qdrant/README_Qdrant_Setup_ru.md).
+
+Local container launchers use a component-local `.env` (created from `.env.example` if absent) and default to `./.vlm_data` for persistent data. Existing data is not automatically migrated.
