@@ -22,6 +22,8 @@ Use English for comments and console output by default; maintain documentation i
 
 PowerShell uses strict mode and terminating errors. Preserve the existing handling of shared log files, process creation-time checks and directory-specific cancellation. Follow `.editorconfig` and `.gitattributes`: Windows launcher files use CRLF; shell scripts use LF. Do not replace an existing runtime encryption key while changing deployment behavior.
 
+Git stores normalized text files with LF in the index, including Windows launchers; `.gitattributes` checks Windows launchers out with CRLF. After introducing or correcting line-ending attributes, use `git add --renormalize` on the affected tracked files and commit the normalization separately from functional changes. Verify that normalization changes only line endings and preserves file encodings, including required UTF-8 BOMs.
+
 ## Documentation Structure
 
 Keep tunnel architecture provider/client-neutral: use `Web UI https://service-name.ru` as a placeholder, allow any external client, and refer to the actual UI origin for CORS. Keep the architecture independent of any particular site. Do not hardcode, advertise or assume any specific website as a default proxy client.
