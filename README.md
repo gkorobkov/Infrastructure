@@ -13,7 +13,7 @@
 
 Infrastructure setup scripts, configuration templates and runbooks.
 
-Install Docker Desktop first if you intend to run local n8n or Qdrant. Then set up only the components you need; n8n and Qdrant can be deployed independently. Universal HTTP Proxy and tunnel tools do not require Docker themselves. Cloud n8n and Qdrant Cloud do not require local Docker.
+Download Infrastructure first (clone or ZIP; choose one). See [download instructions](README_ru.md#1-скачивание-infrastructure). Then install Docker Desktop if you intend to run local n8n or Qdrant. In each component guide, complete common prerequisites, then choose just one available installation option under the shared installation section. Then set up only the components you need; n8n and Qdrant can be deployed independently. Universal HTTP Proxy and tunnel tools do not require Docker themselves. Cloud n8n and Qdrant Cloud do not require local Docker.
 
 ## Docker
 

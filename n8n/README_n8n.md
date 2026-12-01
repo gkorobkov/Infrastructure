@@ -1,28 +1,47 @@
-# Table of contents
+# Local n8n installation and operation
 
 [Russian setup guide](README_n8n_Setup_ru.md)
 
-- [Local n8n for macOS](#local-n8n-for-macos)
-- [Local n8n for Windows 11 Users](#local-n8n-for-windows-11-users)
-  - [First-run Windows prompts](#first-run-windows-prompts)
-  - [Run again](#run-again)
-  - [Settings](#settings)
-  - [Commands to start n8n](#commands-to-start-n8n)
-  - [Files and verification](#files-and-verification)
-  - [Local storage and backups](#local-storage-and-backups)
-  - [Planned work](#planned-work)
+## 1. Download Infrastructure
 
-# Local n8n for macOS
+If Infrastructure is already downloaded, skip this step. Choose **only one** download method.
 
-### UI installation and startup
+**Option A — Git:** run from the desired parent directory:
+
+```bash
+git clone https://github.com/gkorobkov/Infrastructure.git
+cd Infrastructure
+```
+
+**Option B — ZIP:** open [Infrastructure](https://github.com/gkorobkov/Infrastructure), select Code → Download ZIP or [download the archive](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), extract it, and open Infrastructure-main in Finder or Explorer. Download the whole repository once.
+
+## 2. Prepare Docker Desktop
+
+Install [Docker Desktop](../Docker/README_Docker_Setup_ru.md) for your OS and complete onboarding. Reuse an existing installation. The setup files can also assist with missing prerequisites.
+
+## 3. Install and start n8n
+
+**Choose only one installation method (A, B or C). Do not run all three.**
+
+- Option A — Docker Desktop UI (standalone container).
+- Option B — installation and start file (Compose stack with external task runner).
+- Option C — manual Docker Compose commands.
+
+After successful startup, proceed to verification.
+
+### 3.1. Option A — Install and start n8n through Docker Desktop UI
 
 For a fresh, standalone installation, open Docker Desktop, find n8nio/n8n using image search, select the tag from .env.example, pull it, then choose Images → Local → Run → Optional settings. Use container name n8n-ui, host port 5678 for container port 5678/tcp, a persistent absolute host data directory mounted at /home/node/.n8n, and separate environment entries TZ and GENERIC_TIMEZONE (for example Europe/Moscow), plus N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true. Use an empty component-local .vlm_data folder if available, or a standalone folder outside the Git repository, and keep the data directory and generated key together.
 
-Before starting, ensure ports bind to localhost only; see the [shared Docker port setup](../Qdrant/README_Qdrant.md#install-and-start-qdrant-in-docker-desktop). If this cannot be ensured, use the launcher instead. After Run, inspect published HostIp in the Containers view and stop if it binds all interfaces. Open http://localhost:5678/, create the owner account, and verify readiness. For an existing deployment, use Containers → Start/Stop and Logs.
+Before starting, ensure ports bind to localhost only; see the [shared Docker port setup](../Qdrant/README_Qdrant.md#31-option-a--install-and-start-qdrant-through-docker-desktop-ui). If this cannot be ensured, use the launcher instead. After Run, inspect published HostIp in the Containers view and stop if it binds all interfaces. Open http://localhost:5678/, create the owner account, and verify readiness. For an existing deployment, use Containers → Start/Stop and Logs.
 
 This UI option runs a standalone n8n container, not the full external task runner stack. Do not share its database with a running Compose instance or reuse the port simultaneously. Preserve the original encryption key and migrate backed-up data into n8n/.vlm_data when switching to the repository Compose stack. For the full environment use the launcher below. See [Docker Images](https://docs.docker.com/desktop/use-desktop/images/).
 
-### n8n setup and start file
+### 3.2. Option B — n8n installation and start file
+
+Choose your OS only.
+
+#### macOS
 
 Use `n8n-docker-compose-deploy-mac.command` in Finder or run the following from the repository root in Terminal:
 
@@ -62,13 +81,7 @@ Use your configured `N8N_PROJECT_NAME` if changed. Rerun the launcher to start a
 
 Verification: `bash n8n/n8n-test-macos.sh` runs isolated configuration and mocked deployment checks without installing software or starting containers. Real macOS installation, Finder permissions, Docker onboarding and native container execution still require testing on a Mac.
 
-# Local n8n for Windows 11 Users
-
-### UI installation and startup
-
-The Docker Desktop UI procedure for a new standalone n8n container is identical to [the macOS steps above](#ui-installation-and-startup). Install Docker Desktop for Windows first. For an existing project, use Docker Desktop → Containers → Start/Stop. For the full Compose stack with an external runner, use the launch file below instead.
-
-### n8n setup and start file
+#### Windows 11
 
 **Double-click `n8n-docker-compose-deploy-win.cmd`.** Keep the other files in the same `n8n` directory. You do not need a server, domain, Kubernetes, PostgreSQL, or manually generated passwords for this local setup.
 
@@ -80,7 +93,7 @@ Before each command, the console prints `Goal:` with a short explanation and `RU
 
 Create the n8n owner account in the browser on the first run. Docker Desktop does not need a Docker Hub login just to run this public-image stack; complete any required agreement screen in the Docker Desktop window.
 
-## First-run Windows prompts
+##### First-run Windows prompts
 
 - Approve the Windows UAC prompt if WSL components need enabling. An administrator account/administrator credentials are required for that Windows operation.
 - After UAC approval, a visible Administrator window shows Windows/WSL setup. WSL install/update runs directly in that console, preserving WSL's native percentage bar. A sufficiently recent WSL version is reused without updating. Docker Desktop installation uses its visible installer window, and Docker Compose runs directly in the original console with its native progress display. Timer messages are disabled for these operations.
@@ -90,31 +103,22 @@ Create the n8n owner account in the browser on the first run. Docker Desktop doe
 
 Use a Docker-supported Windows 11 release and at least 8 GB RAM. Internet access is needed to download Docker/WSL updates and container images. School device policies can block installation; ask the device administrator if Windows denies the operation.
 
-## Run again
+For an already configured instance, you can also run the existing Windows file from a terminal:
 
-Double-click the same file again. The project name and data path stay the same, preserving workflows, credentials, the owner account and SQLite data. Keep `.env`: its encryption key is required for saved credentials. Keep the original encryption key. Do not copy unrelated server settings into this file.
+Double-click is sufficient. If you prefer Windows PowerShell, run the following from the `n8n` directory. All settings are loaded from `.env`; there are no values to replace in this command.
 
-The stack listens only on this PC's loopback interface. HTTP without a TLS certificate is used for this local learning instance. Internet services cannot call these localhost webhooks directly.
+```powershell
+# Windows 11 PowerShell.
+.\n8n-docker-compose-deploy-win.cmd
+# Expected: Local n8n is ready. Open: http://localhost:5678/
+# If setup stops, read the displayed error and rerun the same launcher after resolving it.
+```
 
-## Settings
+The console stays open after errors. If Windows prerequisite preparation fails, see `.local-prerequisites.log` in this directory. If containers fail to start, the launcher prints their recent logs. When the engine wait times out, complete Docker Desktop's onboarding and launch the file again.
 
-The launcher creates `.env` from `.env.example` on its first run; if `.env.local` exists, its existing configuration is copied instead to preserve keys and storage path. Change settings only in `.env`; it is ignored by Git.
+If another setup is running, the console prints a timestamped process snapshot and executable status/cancellation commands. PIDs can disappear after that snapshot: do not copy an old PID into taskkill. From the n8n directory, run `n8n-docker-compose-deploy-win.cmd status` to query current processes (approve UAC). If no setup exists now, the console says so and you can launch normally. To cancel a setup, run `n8n-docker-compose-deploy-win.cmd cancel`; it requests UAC, finds only prerequisite setup from this directory, and rechecks the process command and creation time before cancellation. Exited/reused PIDs and other copies are skipped. This cancels prerequisite work and its children but does not delete n8n data. Neither command installs Docker or changes Windows features. New Administrator windows are titled `n8n setup - Administrator - PID <number>`. The log command printed by the console is optional; no Task Manager search is required.
 
-On every deployment launch, the launcher checks for `.env` and copies `.env.example` only if the runtime file is missing. It then checks every `N8N_*` variable in `.env`: an exact, case-sensitive `GENERATE_ON_FIRST_RUN` value (also accepted in single or double quotes) is replaced with an independent cryptographically random 32-byte secret encoded as 64 hexadecimal characters. This also resolves placeholders in an existing file. Existing values, including the encryption key, are preserved; comments and values containing the marker as only part of their text are left unchanged. Subsequent launches reuse the saved secrets. Never reset the encryption key for an existing installation.
-
-| Setting | Default / effect |
-| --- | --- |
-| `N8N_PORT` | `5678`; change if another application occupies the port |
-| `N8N_OPEN_BROWSER` | `true`; opens the UI automatically when ready |
-| `N8N_VERSION` | Exact n8n/runner image version |
-| `N8N_TIMEZONE` | `Europe/Moscow`; scheduled workflow timezone |
-| `N8N_PROJECT_NAME` | `n8n-cmpsprj`; keep unchanged to reuse existing data |
-| `N8N_DOCKER_TIMEOUT_SECONDS` | `600`; wait for Docker Desktop/onboarding |
-| `N8N_STARTUP_TIMEOUT_SECONDS` | `240`; wait for n8n |
-
-When changing `N8N_PORT`, the launcher prints and opens the new URL automatically. `N8N_HOST` stays `127.0.0.1`; the script rejects public listening addresses. It explicitly targets Docker Desktop's `desktop-linux` context, even if a different Docker context is currently selected.
-
-## Commands to start n8n
+### 3.3. Option C — Manual commands to install and start n8n
 
 For a fresh manual Compose deployment, install and start Docker Desktop, clone or download Infrastructure, and open the repository root. Do not start a second instance if the UI or launcher method is already working.
 
@@ -156,22 +160,31 @@ docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml
 
 Use the configured project name if different. Wait for n8n_dcsvc to be healthy and runners_dcsvc to be running. Open http://localhost:5678/ and check /healthz/readiness. The manual path does not automate OS prerequisites.
 
-For an already configured instance, you can also run the existing Windows file from a terminal:
+## 4. Run again
 
-Double-click is sufficient. If you prefer Windows PowerShell, run the following from the `n8n` directory. All settings are loaded from `.env`; there are no values to replace in this command.
+Double-click the same file again. The project name and data path stay the same, preserving workflows, credentials, the owner account and SQLite data. Keep `.env`: its encryption key is required for saved credentials. Keep the original encryption key. Do not copy unrelated server settings into this file.
 
-```powershell
-# Windows 11 PowerShell.
-.\n8n-docker-compose-deploy-win.cmd
-# Expected: Local n8n is ready. Open: http://localhost:5678/
-# If setup stops, read the displayed error and rerun the same launcher after resolving it.
-```
+The stack listens only on this PC's loopback interface. HTTP without a TLS certificate is used for this local learning instance. Internet services cannot call these localhost webhooks directly.
 
-The console stays open after errors. If Windows prerequisite preparation fails, see `.local-prerequisites.log` in this directory. If containers fail to start, the launcher prints their recent logs. When the engine wait times out, complete Docker Desktop's onboarding and launch the file again.
+## 5. Settings
 
-If another setup is running, the console prints a timestamped process snapshot and executable status/cancellation commands. PIDs can disappear after that snapshot: do not copy an old PID into taskkill. From the n8n directory, run `n8n-docker-compose-deploy-win.cmd status` to query current processes (approve UAC). If no setup exists now, the console says so and you can launch normally. To cancel a setup, run `n8n-docker-compose-deploy-win.cmd cancel`; it requests UAC, finds only prerequisite setup from this directory, and rechecks the process command and creation time before cancellation. Exited/reused PIDs and other copies are skipped. This cancels prerequisite work and its children but does not delete n8n data. Neither command installs Docker or changes Windows features. New Administrator windows are titled `n8n setup - Administrator - PID <number>`. The log command printed by the console is optional; no Task Manager search is required.
+The launcher creates `.env` from `.env.example` on its first run; if `.env.local` exists, its existing configuration is copied instead to preserve keys and storage path. Change settings only in `.env`; it is ignored by Git.
 
-## Files and verification
+On every deployment launch, the launcher checks for `.env` and copies `.env.example` only if the runtime file is missing. It then checks every `N8N_*` variable in `.env`: an exact, case-sensitive `GENERATE_ON_FIRST_RUN` value (also accepted in single or double quotes) is replaced with an independent cryptographically random 32-byte secret encoded as 64 hexadecimal characters. This also resolves placeholders in an existing file. Existing values, including the encryption key, are preserved; comments and values containing the marker as only part of their text are left unchanged. Subsequent launches reuse the saved secrets. Never reset the encryption key for an existing installation.
+
+| Setting | Default / effect |
+| --- | --- |
+| `N8N_PORT` | `5678`; change if another application occupies the port |
+| `N8N_OPEN_BROWSER` | `true`; opens the UI automatically when ready |
+| `N8N_VERSION` | Exact n8n/runner image version |
+| `N8N_TIMEZONE` | `Europe/Moscow`; scheduled workflow timezone |
+| `N8N_PROJECT_NAME` | `n8n-cmpsprj`; keep unchanged to reuse existing data |
+| `N8N_DOCKER_TIMEOUT_SECONDS` | `600`; wait for Docker Desktop/onboarding |
+| `N8N_STARTUP_TIMEOUT_SECONDS` | `240`; wait for n8n |
+
+When changing `N8N_PORT`, the launcher prints and opens the new URL automatically. `N8N_HOST` stays `127.0.0.1`; the script rejects public listening addresses. It explicitly targets Docker Desktop's `desktop-linux` context, even if a different Docker context is currently selected.
+
+## 6. Files and verification
 
 `n8n-docker-compose-deploy-win.cmd` is the entry point. It calls `n8n-docker-compose-deploy-win.ps1`, which uses `n8n-compose-local.yaml` and `.env`. SQLite data lives in the local `./.vlm_data` directory through an explicit bind mount at `/home/node/.n8n`. The local configuration stays in `.env`; no runtime server configuration is included in this repository.
 
@@ -189,16 +202,16 @@ These checks do not exercise software installation, UAC prompts or Windows resta
 References: [Docker Desktop Windows installation and requirements](https://docs.docker.com/desktop/setup/install/windows-install/), [Microsoft WSL installation](https://learn.microsoft.com/windows/wsl/install).
 
 
-## Planned work
+## 7. Planned work
 
 Local webhook configuration will be added separately. This directory does not yet contain a webhook tunnel or DNS configuration script.
 
-## Local storage and backups
+## 8. Local storage and backups
 
 The new default is ./.vlm_data; legacy ./VLM_DATA is still accepted. Move data manually only after stopping and backing up the stack.
 
 Persistent storage uses an explicit bind mount from `N8N_DATA_PATH=./.vlm_data` to `/home/node/.n8n`. Relative paths resolve from the directory containing `n8n-compose-local.yaml`, even when launching from another directory. Keep the data directory and the original encryption key together when backing up or moving the installation. If an earlier deployment used a Docker-managed volume, copy its data into this directory with n8n stopped before starting with the bind mount; changing the mount alone does not transfer existing data.
 
-## Troubleshooting
+## 9. Troubleshooting
 
 If Docker is not ready, complete Docker Desktop onboarding. If the n8n port is occupied, adjust N8N_PORT in .env. Check container logs in Docker Desktop. Preserve the existing encryption key and data directory when resolving errors. See the [Russian setup guide](README_n8n_Setup_ru.md) for additional steps.
