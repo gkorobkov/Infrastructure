@@ -6,20 +6,24 @@ Small provider- and client-neutral HTTP relay for browser requests to public ext
 
 ## 1. Download Infrastructure
 
-If Infrastructure is already downloaded, skip this step. Choose **only one** download method.
+If Infrastructure is already downloaded, skip this step. Choose **only one** download method: [A — Git](#11-option-a--git) or [B — ZIP](#12-option-b--zip).
 
-**Option A — Git:** run from the desired parent directory:
+### 1.1. Option A — Git
+
+Run from the desired parent directory:
 
 ```bash
 git clone https://github.com/gkorobkov/Infrastructure.git
 cd Infrastructure
 ```
 
-**Option B — ZIP:** open [Infrastructure](https://github.com/gkorobkov/Infrastructure), select Code → Download ZIP or [download the archive](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), extract it, and open Infrastructure-main in Finder or Explorer. Download the whole repository once.
+### 1.2. Option B — ZIP
+
+Open [Infrastructure](https://github.com/gkorobkov/Infrastructure), select Code → Download ZIP or [download the archive](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), extract it, and open Infrastructure-main in Finder or Explorer. Download the whole repository once.
 
 ## 2. Install and start Proxy
 
-Proxy has no graphical installer or start interface. Option A describes graphical preparation and verification only. **Choose exactly one actual installation method: B (launch file) or C (manual installation and commands). Do not run both.**
+Proxy has no graphical installer or start interface. [Option A](#21-option-a--finderexplorer-preparation-and-browser-verification-no-graphical-installer) describes graphical preparation and verification only. **Choose exactly one actual installation method: [B — launch file](#22-option-b--proxy-installation-and-start-files) or [C — manual installation and commands](#23-option-c--manual-installation-and-commands-to-start-proxy). Do not run both.**
 
 ### 2.1. Option A — Finder/Explorer preparation and browser verification (no graphical installer)
 

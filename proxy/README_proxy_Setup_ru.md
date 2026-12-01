@@ -14,22 +14,26 @@ Proxy не требует Docker, регистрации или собствен
 
 ## 2. Скачивание Infrastructure
 
-Если Infrastructure уже скачан, пропустите этот шаг. Иначе выберите **только один** способ скачивания: Git или ZIP.
+Если Infrastructure уже скачан, пропустите этот шаг. Иначе выберите **только один** способ скачивания: [A — Git](#21-вариант-a--git) или [B — ZIP](#22-вариант-b--zip).
 
-**Вариант A — Git** (если Git установлен). Откройте Terminal или PowerShell в папке, куда хотите скачать проект:
+### 2.1. Вариант A — Git
+
+Если Git установлен, откройте Terminal или PowerShell в папке, куда хотите скачать проект:
 
 ```bash
 git clone https://github.com/gkorobkov/Infrastructure.git
 cd Infrastructure
 ```
 
-**Вариант B — ZIP.** Откройте [Infrastructure](https://github.com/gkorobkov/Infrastructure), выберите Code → Download ZIP или [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip). Распакуйте архив и откройте папку Infrastructure-main в Finder или Проводнике. Терминал не нужен.
+### 2.2. Вариант B — ZIP
+
+Откройте [Infrastructure](https://github.com/gkorobkov/Infrastructure), выберите Code → Download ZIP или [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip). Распакуйте архив и откройте папку Infrastructure-main в Finder или Проводнике. Терминал не нужен.
 
 Скачайте весь репозиторий. Для остальных компонентов повторное скачивание не требуется.
 
 ## 3. Установка и запуск Proxy
 
-Графическая установка и запуск недоступны. Вариант A описывает только подготовку и проверку в графическом интерфейсе. **Для установки и запуска выберите только один из двух доступных вариантов: B (файл запуска) или C (ручная установка и команды). Не выполняйте оба.**
+Графическая установка и запуск недоступны. [Вариант A](#31-вариант-a--подготовка-в-finder-или-проводнике-и-проверка-в-браузере-графическая-установка-недоступна) описывает только подготовку и проверку в графическом интерфейсе. **Для установки и запуска выберите только один из двух доступных вариантов: [B — файл запуска](#32-вариант-b--файл-установки-и-запуска-proxy) или [C — ручная установка и команды](#33-вариант-c--команды-для-ручной-установки-и-запуска-proxy). Не выполняйте оба.**
 
 ### 3.1. Вариант A — Подготовка в Finder или Проводнике и проверка в браузере (графическая установка недоступна)
 
@@ -37,8 +41,9 @@ cd Infrastructure
 
 ### 3.2. Вариант B — Файл установки и запуска Proxy
 
-- macOS: в Finder откройте [proxy-interactive-start-mac.command](proxy-interactive-start-mac.command) двойным щелчком.
-- Windows: в Проводнике откройте [proxy-interactive-start-win.cmd](proxy-interactive-start-win.cmd) двойным щелчком.
+**Для macOS:** в Finder откройте [proxy-interactive-start-mac.command](proxy-interactive-start-mac.command) двойным щелчком.
+
+**Для Windows:** в Проводнике откройте [proxy-interactive-start-win.cmd](proxy-interactive-start-win.cmd) двойным щелчком.
 
 Введите origin доверенного сайта, например `https://ai-agents-lab.gkorobkov.ru`. Пустой ввод оставляет доступ только для loopback-origin. При необходимости подтвердите установку Node.js. Ожидается адрес Proxy в консоли и ответ /health со статусом ok. Не закрывайте окно, пока используете Proxy.
 

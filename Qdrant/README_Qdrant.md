@@ -4,16 +4,20 @@ Qdrant is a vector database for RAG, semantic search and embedding-based lookup.
 
 ## 1. Download Infrastructure
 
-If Infrastructure is already downloaded, skip this step. Choose **only one** download method.
+If Infrastructure is already downloaded, skip this step. Choose **only one** download method: [A — Git](#11-option-a--git) or [B — ZIP](#12-option-b--zip).
 
-**Option A — Git:** run from the desired parent directory:
+### 1.1. Option A — Git
+
+Run from the desired parent directory:
 
 ```bash
 git clone https://github.com/gkorobkov/Infrastructure.git
 cd Infrastructure
 ```
 
-**Option B — ZIP:** open [Infrastructure](https://github.com/gkorobkov/Infrastructure), select Code → Download ZIP or [download the archive](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), extract it, and open Infrastructure-main in Finder or Explorer. Download the whole repository once.
+### 1.2. Option B — ZIP
+
+Open [Infrastructure](https://github.com/gkorobkov/Infrastructure), select Code → Download ZIP or [download the archive](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), extract it, and open Infrastructure-main in Finder or Explorer. Download the whole repository once.
 
 ## 2. Prepare Docker Desktop
 
@@ -23,15 +27,15 @@ Install and start [Docker Desktop](../Docker/README_Docker_Setup_ru.md) on macOS
 
 **Choose only one installation method (A, B or C). Do not run all three.**
 
-- Option A — Docker Desktop UI (standalone container).
-- Option B — installation and start file (Docker Compose).
-- Option C — manual Docker Compose commands.
+- [Option A — Docker Desktop UI (standalone container)](#31-option-a--install-and-start-qdrant-through-docker-desktop-ui).
+- [Option B — installation and start file (Docker Compose)](#32-option-b--qdrant-installation-and-start-file).
+- [Option C — manual Docker Compose commands](#33-option-c--manual-commands-to-install-and-start-qdrant).
 
 After successful startup, proceed to verification.
 
 ### 3.1. Option A — Install and start Qdrant through Docker Desktop UI
 
-For a new installation, open Docker Desktop and wait for the engine. Find qdrant/qdrant in the image search, pull the latest tag, then open Images → Local and select Run. Expand Optional settings and enter container name qdrant_cntr, host ports 6333 and 6334 for their corresponding TCP container ports, and a persistent bind mount from an absolute local data directory to /qdrant/storage. Use an empty Qdrant/.vlm_data if available, or create a standalone data directory outside the Git repository, for example Documents/Qdrant/data, in Finder or Explorer. Do not select unrelated data. On Windows, see [Qdrant storage compatibility requirements](https://qdrant.tech/documentation/install/) if bind mounts fail.
+For a new installation, open Docker Desktop and wait for the engine. Select **Docker Hub** in the Docker Desktop sidebar, search for [qdrant/qdrant](https://hub.docker.com/r/qdrant/qdrant) and pull the latest tag (use Quick search if the Docker Hub view is not available), then open Images → Local and select Run. Expand Optional settings and enter container name qdrant_cntr, host ports 6333 and 6334 for their corresponding TCP container ports, and a persistent bind mount from an absolute local data directory to /qdrant/storage. Use an empty Qdrant/.vlm_data if available, or create a standalone data directory outside the Git repository, for example Documents/Qdrant/data, in Finder or Explorer. Do not select unrelated data. On Windows, see [Qdrant storage compatibility requirements](https://qdrant.tech/documentation/install/) if bind mounts fail.
 
 Before Run, ensure published ports are localhost-only: use Docker Desktop's local-only port binding option if available, or Settings → Docker Engine, add the top-level JSON property `"ip": "127.0.0.1"` without overwriting existing settings, then Apply & restart. This sets the default for the bridge network and may interrupt other workloads. If you cannot ensure loopback binding, use the launch file below instead. After Run, inspect NetworkSettings.Ports in Containers → Inspect; if HostIp is 0.0.0.0 or ::, stop the container and correct the binding. See [Docker Images UI](https://docs.docker.com/desktop/use-desktop/images/) and [port publishing](https://docs.docker.com/engine/network/port-publishing/).
 

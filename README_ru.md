@@ -12,14 +12,18 @@
 
 ## 1. Скачивание Infrastructure
 
-**Вариант 1 — Git (предпочтительно):**
+Выберите **только один** вариант: [Git](#11-вариант-1--git) или [ZIP](#12-вариант-2--zip).
+
+### 1.1. Вариант 1 — Git
 
 ```bash
 git clone https://github.com/gkorobkov/Infrastructure.git
 cd Infrastructure
 ```
 
-**Вариант 2 — ZIP:** [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), распакуйте и откройте папку Infrastructure-main в Finder или Проводнике.
+### 1.2. Вариант 2 — ZIP
+
+[скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), распакуйте и откройте папку Infrastructure-main в Finder или Проводнике.
 
 Выберите только один вариант. Если репозиторий уже скачан, повторно скачивать его для каждого приложения не нужно. Для существующего Git-клона можно получить обновления через `git pull` из его корня.
 

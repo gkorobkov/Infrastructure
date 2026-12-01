@@ -6,30 +6,36 @@ n8n — платформа автоматизации workflow и создани
 
 ## 1. Скачивание Infrastructure
 
-Если Infrastructure уже скачан, пропустите этот шаг. Иначе выберите **только один** способ скачивания: Git или ZIP.
+Если Infrastructure уже скачан, пропустите этот шаг. Иначе выберите **только один** способ скачивания: [A — Git](#11-вариант-a--git) или [B — ZIP](#12-вариант-b--zip).
 
-**Вариант A — Git** (если Git установлен). Откройте Terminal или PowerShell в папке, куда хотите скачать проект:
+### 1.1. Вариант A — Git
+
+Если Git установлен, откройте Terminal или PowerShell в папке, куда хотите скачать проект:
 
 ```bash
 git clone https://github.com/gkorobkov/Infrastructure.git
 cd Infrastructure
 ```
 
-**Вариант B — ZIP.** Откройте [Infrastructure](https://github.com/gkorobkov/Infrastructure), выберите Code → Download ZIP или [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip). Распакуйте архив и откройте папку Infrastructure-main в Finder или Проводнике. Терминал не нужен.
+### 1.2. Вариант B — ZIP
+
+Откройте [Infrastructure](https://github.com/gkorobkov/Infrastructure), выберите Code → Download ZIP или [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip). Распакуйте архив и откройте папку Infrastructure-main в Finder или Проводнике. Терминал не нужен.
 
 Скачайте весь репозиторий. Для остальных компонентов повторное скачивание не требуется.
 
 ## 2. Подготовка Docker
 
-Установите и запустите Docker Desktop по [отдельной инструкции](../Docker/README_Docker_Setup_ru.md). Если Docker уже работает, повторная установка не нужна.
+Если Docker Desktop ещё не установлен, выполните [инструкцию по установке и настройке Docker](../Docker/README_Docker_Setup_ru.md), включая настройку локального доступа (раздел 3 инструкции Docker).
+
+Если Docker уже установлен и настроен, запустите Docker Desktop и дождитесь готовности Engine. Повторная установка и настройка не нужны.
 
 ## 3. Установка и запуск n8n
 
 Доступны три альтернативных способа. **Выберите только один вариант (A, B или C). Не выполняйте их последовательно.**
 
-- Вариант A — через Docker Desktop UI (один контейнер).
-- Вариант B — через файл установки и запуска (n8n и task runner).
-- Вариант C — вручную через Docker Compose (n8n и task runner).
+- [Вариант A — через Docker Desktop UI (один контейнер)](#31-вариант-a--установка-и-запуск-n8n-через-docker-desktop-ui).
+- [Вариант B — через файл установки и запуска (n8n и task runner)](#32-вариант-b--файл-установки-и-запуска-n8n).
+- [Вариант C — вручную через Docker Compose (n8n и task runner)](#33-вариант-c--команды-для-ручной-установки-и-запуска-n8n-через-docker-compose).
 
 После успешного запуска перейдите к проверке работы приложения.
 
@@ -38,8 +44,8 @@ cd Infrastructure
 **Если n8n ещё не установлен**
 
 1. Запустите Docker Desktop. Для первой установки через UI достаточно одного контейнера n8n; внешний task runner используется в Compose-варианте ниже.
-2. Настройте публикацию портов только на localhost по инструкции [настройка локального доступа в Docker Desktop](../Docker/README_Docker_Setup_ru.md#3-настройка-локального-доступа-через-docker-desktop-ui). Если локальную привязку нельзя обеспечить, используйте файл запуска n8n.
-3. В поиске Docker Desktop найдите образ n8nio/n8n (официальный образ также доступен как docker.n8n.io/n8nio/n8n). Выберите тег из N8N_VERSION в [.env.example](.env.example) — сейчас 2.47.7. Нажмите Pull, затем Images → Local → Run.
+2. В левой панели Docker Desktop выберите **Docker Hub**. Если отдельного раздела нет, воспользуйтесь поиском в верхней панели Docker Desktop.
+3. Найдите образ n8nio/n8n (официальный образ также доступен как docker.n8n.io/n8nio/n8n). Выберите тег из N8N_VERSION в [.env.example](.env.example) — сейчас 2.47.7. Нажмите Pull, затем Images → Local → Run.
 4. Раскройте Optional settings и заполните:
 
 | Поле | Значение |
@@ -52,6 +58,8 @@ cd Infrastructure
 | Environment variables | N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true |
 
 Каждую переменную добавьте отдельной строкой (Name и Value). Для данных выберите существующую пустую папку n8n/.vlm_data, если репозиторий уже скачан. Иначе создайте отдельную папку вне Git-репозитория, например Documents/n8n/data, в Finder или Проводнике и укажите её. Не используйте каталог уже работающего n8n. Не задавайте N8N_ENCRYPTION_KEY случайным новым значением для существующей базы: при первом запуске n8n сам сохраняет ключ в каталоге данных.
+
+Если Docker не настроен на локальную публикацию портов, выберите [вариант B](#32-вариант-b--файл-установки-и-запуска-n8n) или [вариант C](#33-вариант-c--команды-для-ручной-установки-и-запуска-n8n-через-docker-compose), где адрес привязки указан явно.
 
 5. Нажмите Run. В Containers → n8n-ui проверьте статус, Logs и Inspect → NetworkSettings.Ports: HostIp должен быть 127.0.0.1 или ::1, не 0.0.0.0/::. При небезопасной привязке остановите контейнер.
 6. Откройте [http://localhost:5678/](http://localhost:5678/) и создайте учётную запись владельца. После входа откроется редактор workflows. Проверьте [readiness](http://localhost:5678/healthz/readiness).
@@ -66,11 +74,11 @@ cd Infrastructure
 
 ### 3.2. Вариант B — Файл установки и запуска n8n
 
-Выберите только свою ОС. Все команды этого раздела выполняются из корня Infrastructure. Сохраните все файлы папки n8n вместе.
+Выберите только свою ОС: [macOS](#321-macos) или [Windows 11](#322-windows-11). Все команды этого раздела выполняются из корня Infrastructure. Сохраните все файлы папки n8n вместе.
 
 #### 3.2.1. macOS
 
-В Finder откройте папку n8n и дважды нажмите [n8n-docker-compose-deploy-mac.command](n8n-docker-compose-deploy-mac.command). Ожидается Local n8n is ready и открытие браузера.
+**Для macOS:** в Finder откройте папку n8n и дважды нажмите [n8n-docker-compose-deploy-mac.command](n8n-docker-compose-deploy-mac.command). Ожидается Local n8n is ready и открытие браузера.
 
 Если нужно выполнить тот же файл из Terminal:
 
@@ -88,7 +96,7 @@ chmod +x n8n/n8n-docker-compose-deploy-mac.command
 
 #### 3.2.2. Windows 11
 
-В Проводнике откройте папку n8n и дважды нажмите [n8n-docker-compose-deploy-win.cmd](n8n-docker-compose-deploy-win.cmd). Ожидается Local n8n is ready и открытие браузера.
+**Для Windows:** в Проводнике откройте папку n8n и дважды нажмите [n8n-docker-compose-deploy-win.cmd](n8n-docker-compose-deploy-win.cmd). Ожидается Local n8n is ready и открытие браузера.
 
 Если нужно выполнить тот же файл из PowerShell:
 

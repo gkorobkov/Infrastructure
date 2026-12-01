@@ -4,16 +4,20 @@
 
 ## 1. Download Infrastructure
 
-If Infrastructure is already downloaded, skip this step. Choose **only one** download method.
+If Infrastructure is already downloaded, skip this step. Choose **only one** download method: [A — Git](#11-option-a--git) or [B — ZIP](#12-option-b--zip).
 
-**Option A — Git:** run from the desired parent directory:
+### 1.1. Option A — Git
+
+Run from the desired parent directory:
 
 ```bash
 git clone https://github.com/gkorobkov/Infrastructure.git
 cd Infrastructure
 ```
 
-**Option B — ZIP:** open [Infrastructure](https://github.com/gkorobkov/Infrastructure), select Code → Download ZIP or [download the archive](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), extract it, and open Infrastructure-main in Finder or Explorer. Download the whole repository once.
+### 1.2. Option B — ZIP
+
+Open [Infrastructure](https://github.com/gkorobkov/Infrastructure), select Code → Download ZIP or [download the archive](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), extract it, and open Infrastructure-main in Finder or Explorer. Download the whole repository once.
 
 ## 2. Prepare Docker Desktop
 
@@ -23,9 +27,9 @@ Install [Docker Desktop](../Docker/README_Docker_Setup_ru.md) for your OS and co
 
 **Choose only one installation method (A, B or C). Do not run all three.**
 
-- Option A — Docker Desktop UI (standalone container).
-- Option B — installation and start file (Compose stack with external task runner).
-- Option C — manual Docker Compose commands.
+- [Option A — Docker Desktop UI (standalone container)](#31-option-a--install-and-start-n8n-through-docker-desktop-ui).
+- [Option B — installation and start file (Compose stack with external task runner)](#32-option-b--n8n-installation-and-start-file).
+- [Option C — manual Docker Compose commands](#33-option-c--manual-commands-to-install-and-start-n8n).
 
 After successful startup, proceed to verification.
 
@@ -39,7 +43,7 @@ This UI option runs a standalone n8n container, not the full external task runne
 
 ### 3.2. Option B — n8n installation and start file
 
-Choose your OS only.
+Choose your OS only: [macOS](#321-macos) or [Windows 11](#322-windows-11).
 
 #### 3.2.1. macOS
 
