@@ -6,7 +6,7 @@ Small provider- and client-neutral HTTP relay for browser requests to public ext
 
 ## UI and interactive launch
 
-There is no standalone graphical UI. Use the browser health endpoint to verify the proxy. Double-click `proxy-interactive-start-mac.command` (Finder) or `proxy-interactive-start-win.cmd` (Explorer) to enter an explicitly approved browser origin, or leave it empty for loopback origins only. The files call the existing launchers. Then use your trusted client UI.
+There is no standalone graphical installer or launch UI. Download and extract the complete repository using Finder or Explorer; for a fresh installation use the launch file below. Use the browser health endpoint to verify the proxy. Double-click `proxy-interactive-start-mac.command` (Finder) or `proxy-interactive-start-win.cmd` (Explorer) to enter an explicitly approved browser origin, or leave it empty for loopback origins only. The files call the existing launchers. Then use your trusted client UI.
 
 ## Proxy start files
 
@@ -29,6 +29,18 @@ The console prints the active proxy URL, typically:
 The name describes a general HTTP relay. The supplied launcher can run on a laptop or server, but this version deliberately binds to loopback. A browser on a different computer cannot reach it directly. Public hosting needs a separately designed authenticated HTTPS ingress and deployment configuration; changing the name does not enable that mode.
 
 The port falls back to the next available port in a short range if 8080 is occupied. Stop with Ctrl+C. Do not close the terminal while using the proxy.
+
+## Manual installation and commands to start Proxy
+
+If you prefer not to use the launch files, download the supported Node.js LTS (22+) from https://nodejs.org/en/download, install the macOS .pkg or Windows .msi for your architecture, then open a fresh terminal. From the repository root:
+
+```bash
+node --version
+cd proxy
+node src/proxy-cli.js --allow-origin https://client.example
+```
+
+Expect Node.js 22+ and the local proxy URL. No npm install is required. Use only a trusted explicitly selected origin, or omit the option for loopback browser origins only. Open the reported URL's /health in a browser to verify startup. Stop with Ctrl+C.
 
 ## How it works
 

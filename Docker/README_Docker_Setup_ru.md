@@ -2,7 +2,7 @@
 
 Docker Desktop позволяет запускать приложения в контейнерах. Для локальных n8n и Qdrant в Infrastructure нужен работающий Docker с Docker Compose v2.
 
-В учебной группе AI Agents Lab большинство пользователей работают на Mac, поэтому **сначала приведена инструкция для macOS** (Apple Silicon и Intel), затем для Windows. Выберите только свою ОС. Docker устанавливается один раз на компьютер и используется всеми локальными приложениями.
+Инструкция для macOS (Apple Silicon и Intel) приведена первой, затем для Windows. Выберите только свою ОС. Docker устанавливается один раз на компьютер и используется всеми локальными приложениями.
 
 Docker не нужен для Qdrant Cloud, облачного n8n и Universal HTTP Proxy.
 
@@ -28,9 +28,9 @@ Docker не нужен для Qdrant Cloud, облачного n8n и Universal 
 
 Ожидается сообщение Docker is ready.
 
-### 1.4. Команды для проверки Docker
+### 1.4. Ручная установка и команды для проверки Docker
 
-Откройте Terminal (Программы → Утилиты → Терминал):
+Если Docker ещё не установлен и вы хотите установить его вручную, скачайте DMG нужной архитектуры с [официальной страницы](https://docs.docker.com/desktop/setup/install/mac-install/), откройте его, перенесите Docker.app в Applications и завершите первоначальную настройку. Для проверки откройте Terminal (Программы → Утилиты → Терминал):
 
 ```bash
 docker --version
@@ -56,7 +56,7 @@ docker run --rm hello-world
 
 В Проводнике откройте папку Docker и дважды нажмите [docker-setup-win.cmd](docker-setup-win.cmd). Скрипт открывает официальную страницу, если Docker не установлен; после установки и возможной перезагрузки запустите файл повторно. Если Docker уже установлен, скрипт запускает Engine и выполняет проверку. Ожидается Docker is ready.
 
-### 2.3. Команды для установки WSL 2 и проверки Docker
+### 2.3. Ручная установка Docker и команды для проверки
 
 Если WSL отсутствует, откройте PowerShell от имени администратора:
 
@@ -64,7 +64,7 @@ docker run --rm hello-world
 wsl --install
 ```
 
-Перезагрузите Windows, если требуется, затем выполните `wsl --update` и установите Docker Desktop через UI как в 2.1. Ожидается доступный WSL 2.
+Перезагрузите Windows, если требуется, затем выполните `wsl --update` и скачайте установщик с [официальной страницы Docker Desktop для Windows](https://docs.docker.com/desktop/setup/install/windows-install/). Запустите его, выберите WSL 2 backend, завершите установку и откройте Docker Desktop. Ожидается доступный WSL 2.
 
 Проверка из PowerShell:
 

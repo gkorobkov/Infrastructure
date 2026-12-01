@@ -4,11 +4,17 @@ Qdrant is a vector database for RAG, semantic search and embedding-based lookup.
 
 ## Prerequisites
 
-Install and start [Docker Desktop](../Docker/README_Docker_Setup_ru.md) on Windows or macOS (Docker Engine with Compose v2 on Linux). Clone the repository or download and extract its ZIP; choose only one download method. Run commands from the repository root.
+Install and start [Docker Desktop](../Docker/README_Docker_Setup_ru.md) on Windows or macOS (Docker Engine with Compose v2 on Linux). Clone the repository or download and extract its ZIP if using the launch files or Compose commands. For the UI-only setup, a local data directory is sufficient. Choose only one download method. Run commands from the repository root unless noted.
 
-## UI
+## Install and start Qdrant in Docker Desktop
 
-Use Docker Desktop → Containers to start/stop an existing Qdrant deployment and inspect logs. Open the dashboard in your browser. For initial deployment of this repository's Compose configuration, use the launcher below.
+For a new installation, open Docker Desktop and wait for the engine. Find qdrant/qdrant in the image search, pull the latest tag, then open Images → Local and select Run. Expand Optional settings and enter container name qdrant_cntr, host ports 6333 and 6334 for their corresponding TCP container ports, and a persistent bind mount from an absolute local data directory to /qdrant/storage. Use Qdrant/.vlm_data if it exists; otherwise create a folder Qdrant/ui-data in Finder or Explorer and select that folder. Do not select unrelated data. On Windows, see [Qdrant storage compatibility requirements](https://qdrant.tech/documentation/install/) if bind mounts fail.
+
+Before Run, ensure published ports are localhost-only: use Docker Desktop's local-only port binding option if available, or Settings → Docker Engine, add the top-level JSON property `"ip": "127.0.0.1"` without overwriting existing settings, then Apply & restart. This sets the default for the bridge network and may interrupt other workloads. If you cannot ensure loopback binding, use the launch file below instead. After Run, inspect NetworkSettings.Ports in Containers → Inspect; if HostIp is 0.0.0.0 or ::, stop the container and correct the binding. See [Docker Images UI](https://docs.docker.com/desktop/use-desktop/images/) and [port publishing](https://docs.docker.com/engine/network/port-publishing/).
+
+Wait for Running, open http://localhost:6333/dashboard and http://localhost:6333/collections. For an existing deployment, use Start/Stop in Containers, inspect logs and avoid deleting data.
+
+This UI-only option creates a standalone container, not the repository's Compose stack or app-network. Choose only one installation method. Before switching, stop the old container, preserve the bind-mounted data and set the original path explicitly in .env; remove only the old container if necessary to free its name. For the full networked setup use the following launch file.
 
 ## Qdrant start, check and stop files
 

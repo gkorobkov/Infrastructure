@@ -8,7 +8,7 @@ n8n — платформа автоматизации workflow и создани
 
 Установите и запустите Docker Desktop по [отдельной инструкции](../Docker/README_Docker_Setup_ru.md). Если Docker уже работает, повторная установка не нужна.
 
-Скачайте Infrastructure только одним способом (если он уже скачан — пропустите этот шаг):
+Для UI-варианта достаточно Docker Desktop и локальной папки данных. Для файла запуска и Compose скачайте Infrastructure только одним способом (если он уже скачан — пропустите этот шаг):
 
 **Git (предпочтительно):**
 
@@ -17,11 +17,38 @@ git clone https://github.com/gkorobkov/Infrastructure.git
 cd Infrastructure
 ```
 
-**ZIP:** [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), распакуйте и откройте терминал в корневой папке Infrastructure-main.
+**ZIP:** [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), распакуйте и откройте папку Infrastructure-main в Finder или Проводнике.
 
-## 2. Запуск через UI
+## 2. Установка и запуск n8n через UI
 
-Откройте Docker Desktop → Containers. Если n8n уже установлен, найдите проект n8n-cmpsprj (или ваше имя проекта), нажмите Start для запуска стека и откройте [http://localhost:5678/](http://localhost:5678/). В Docker Desktop можно посмотреть логи и остановить стек. Для первой установки конфигурации Infrastructure используйте файл запуска n8n: он создаёт настройки и ключи и запускает оба контейнера.
+**Если n8n ещё не установлен**
+
+1. Запустите Docker Desktop. Для первой установки через UI достаточно одного контейнера n8n; внешний task runner используется в Compose-варианте ниже.
+2. Настройте публикацию портов только на localhost по инструкции [Qdrant — установка через UI](../Qdrant/README_Qdrant_Setup_ru.md#13-установка-и-запуск-qdrant-через-ui) (блок «Настройка локального доступа»). Это общая настройка Docker, не нужно устанавливать Qdrant. Если локальную привязку нельзя обеспечить, используйте файл запуска n8n.
+3. В поиске Docker Desktop найдите образ n8nio/n8n (официальный образ также доступен как docker.n8n.io/n8nio/n8n). Выберите тег из N8N_VERSION в [.env.example](.env.example) — сейчас 2.47.7. Нажмите Pull, затем Images → Local → Run.
+4. Раскройте Optional settings и заполните:
+
+| Поле | Значение |
+|---|---|
+| Container name | n8n-ui |
+| Ports — Host port для 5678/tcp | 5678 |
+| Volumes — Host path | абсолютный путь к папке данных |
+| Volumes — Container path | /home/node/.n8n |
+| Environment variables | GENERIC_TIMEZONE=Europe/Moscow; TZ=Europe/Moscow |
+| Environment variables | N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true |
+
+Каждую переменную добавьте отдельной строкой (Name и Value). Для данных выберите существующую пустую папку n8n/.vlm_data; если скрытую папку не удаётся создать через UI, создайте n8n/ui-data в Finder или Проводнике и укажите её. Не используйте каталог уже работающего n8n. Не задавайте N8N_ENCRYPTION_KEY случайным новым значением для существующей базы: при первом запуске n8n сам сохраняет ключ в каталоге данных.
+
+5. Нажмите Run. В Containers → n8n-ui проверьте статус, Logs и Inspect → NetworkSettings.Ports: HostIp должен быть 127.0.0.1 или ::1, не 0.0.0.0/::. При небезопасной привязке остановите контейнер.
+6. Откройте [http://localhost:5678/](http://localhost:5678/) и создайте учётную запись владельца. После входа откроется редактор workflows. Проверьте [readiness](http://localhost:5678/healthz/readiness).
+
+**Если n8n уже установлен**
+
+В Docker Desktop → Containers найдите n8n-ui или проект n8n-cmpsprj (либо своё имя проекта). Нажмите Start, дождитесь готовности и откройте локальный URL. Для остановки нажмите Stop, не Delete.
+
+UI-вариант подходит для знакомства с редактором и базовых workflows; он не создаёт внешний task runner и не воспроизводит все настройки Compose. Для полного окружения курса выберите файл запуска или команды ниже вместо UI-варианта. Не запускайте два экземпляра на одном порту или с одной базой. При переходе сохраните каталог данных и оригинальный ключ шифрования, остановите старый контейнер и явно настройте путь и ключ в .env; автоматического переноса нет.
+
+[Docker Desktop — Images](https://docs.docker.com/desktop/use-desktop/images/) · [n8n — установка через Docker](https://docs.n8n.io/hosting/installation/docker/).
 
 ## 3. Файл установки и запуска n8n
 
@@ -65,24 +92,45 @@ chmod +x n8n/n8n-docker-compose-deploy-mac.command
 
 ## 4. Команды для запуска n8n через Docker Compose
 
-Основной скрипт предпочтителен при первой установке: он создаёт `.env` и безопасно генерирует отдельные секреты. На macOS можно выполнить только подготовку конфигурации из корня:
+Если n8n уже запущен через UI или файл запуска, не разворачивайте второй экземпляр. Для самостоятельной установки Compose подготовьте конфигурацию из корня Infrastructure. При наличии .env.local или существующей базы сначала сохраните прежние настройки и ключ; не генерируйте новые секреты для существующей базы.
+
+**macOS — Terminal (только новая установка без существующей базы):**
 
 ```bash
-bash n8n/n8n-docker-compose-deploy-mac.sh check
+cd n8n
+[ -f .env ] || cp .env.example .env
+openssl rand -hex 32
+openssl rand -hex 32
 ```
 
-На Windows отдельного режима инициализации конфигурации в текущем CMD нет: для первого запуска используйте раздел 3. Для ручного управления уже настроенным экземпляром необходимо иметь существующий `.env` с действительными секретами (не шаблон).
+**Windows — PowerShell (только новая установка без существующей базы):**
+
+```powershell
+cd n8n
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    1..2 | ForEach-Object {
+        $bytes = New-Object byte[] 32
+        $rng.GetBytes($bytes)
+        [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+    }
+} finally { $rng.Dispose() }
+```
+
+Ожидаются два разных случайных значения по 64 шестнадцатеричных символа. Откройте .env в локальном текстовом редакторе и подставьте их вместо GENERATE_ON_FIRST_RUN в N8N_ENCRYPTION_KEY и N8N_RUNNERS_AUTH_TOKEN соответственно. Если значения уже настроены, сохраните их и пропустите генерацию. Не публикуйте секреты и не копируйте их в чат. При наличии старого .env.local используйте его настройки вместо шаблона, включая прежний путь. Для существующей базы восстановите первоначальный ключ.
+
+Далее вы уже находитесь в папке n8n.
 
 После подготовки конфигурации и запуска Docker Desktop выполняйте одинаковые команды в Terminal или PowerShell:
 
 ```bash
-cd n8n
 docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml -p n8n-cmpsprj pull
 docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml -p n8n-cmpsprj up -d
 docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml -p n8n-cmpsprj ps
 ```
 
-Если меняли `N8N_PROJECT_NAME`, подставьте его вместо `n8n-cmpsprj`. Дождитесь готовности n8n, затем откройте URL. Ручной вариант не повторяет автоматическую подготовку ОС, установку Docker и ожидание готовности из основного скрипта.
+Если меняли `N8N_PROJECT_NAME`, подставьте его вместо `n8n-cmpsprj`. Ожидается работающий n8n_dcsvc (healthy) и runners_dcsvc (running). Дождитесь готовности n8n, затем откройте URL. Ручной вариант не повторяет автоматическую подготовку ОС, установку Docker и ожидание готовности из основного скрипта.
 
 ## 5. Проверка и остановка
 

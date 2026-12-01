@@ -14,9 +14,13 @@
 
 # Local n8n for macOS
 
-### UI
+### UI installation and startup
 
-Install Docker Desktop using the official graphical installer. For an existing n8n deployment, open Docker Desktop → Containers, start the n8n project, and open the local n8n URL. For first-time deployment of this repository, use the launcher below to initialize settings safely.
+For a fresh, standalone installation, open Docker Desktop, find n8nio/n8n using image search, select the tag from .env.example, pull it, then choose Images → Local → Run → Optional settings. Use container name n8n-ui, host port 5678 for container port 5678/tcp, a persistent absolute host data directory mounted at /home/node/.n8n, and separate environment entries TZ and GENERIC_TIMEZONE (for example Europe/Moscow), plus N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true. Use an empty folder for a new instance and keep the data directory and generated key together.
+
+Before starting, ensure ports bind to localhost only; see the [shared Docker port setup](../Qdrant/README_Qdrant.md#install-and-start-qdrant-in-docker-desktop). If this cannot be ensured, use the launcher instead. After Run, inspect published HostIp in the Containers view and stop if it binds all interfaces. Open http://localhost:5678/, create the owner account, and verify readiness. For an existing deployment, use Containers → Start/Stop and Logs.
+
+This UI option runs a standalone n8n container, not the full external task runner stack. Do not share its database with a running Compose instance or reuse the port simultaneously. Preserve the original encryption key and data when migrating. For the full environment use the launcher below. See [Docker Images](https://docs.docker.com/desktop/use-desktop/images/).
 
 ### n8n setup and start file
 
@@ -60,9 +64,9 @@ Verification: `bash n8n/n8n-test-macos.sh` runs isolated configuration and mocke
 
 # Local n8n for Windows 11 Users
 
-### UI
+### UI installation and startup
 
-Install Docker Desktop using its graphical installer. For an existing deployment, start the n8n project in Docker Desktop → Containers and open the local n8n URL. For initial setup, use the launcher below.
+The Docker Desktop UI procedure for a new standalone n8n container is identical to [the macOS steps above](#ui-installation-and-startup). Install Docker Desktop for Windows first. For an existing project, use Docker Desktop → Containers → Start/Stop. For the full Compose stack with an external runner, use the launch file below instead.
 
 ### n8n setup and start file
 
@@ -111,6 +115,8 @@ On every deployment launch, the launcher checks for `.env` and copies `.env.exam
 When changing `N8N_PORT`, the launcher prints and opens the new URL automatically. `N8N_HOST` stays `127.0.0.1`; the script rejects public listening addresses. It explicitly targets Docker Desktop's `desktop-linux` context, even if a different Docker context is currently selected.
 
 ## Commands to start n8n
+
+For a fresh manual Compose deployment, follow the [manual configuration and startup procedure](README_n8n_Setup_ru.md#4-команды-для-запуска-n8n-через-docker-compose): copy .env.example only if .env is absent, generate separate encryption and runner tokens only for a new empty instance, preserve existing keys, then pull and start the Compose stack and check readiness. For an already configured instance the following launches the existing Windows file.
 
 Double-click is sufficient. If you prefer Windows PowerShell, run the following from the `n8n` directory. All settings are loaded from `.env`; there are no values to replace in this command.
 

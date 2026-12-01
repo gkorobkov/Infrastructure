@@ -31,7 +31,7 @@
 
 ### 1.2. Скачивание Infrastructure
 
-Если Infrastructure уже скачан, пропустите этот шаг. Иначе выберите один способ: Git (предпочтительно) или ZIP. Оба выполнять не нужно.
+Для установки исключительно через Docker Desktop скачивать репозиторий не обязательно (создайте каталог данных в удобном месте). Для файлов запуска или Compose скачайте Infrastructure. Если Infrastructure уже скачан, пропустите этот шаг. Иначе выберите один способ: Git (предпочтительно) или ZIP. Оба выполнять не нужно.
 
 **Git:**
 
@@ -40,11 +40,46 @@ git clone https://github.com/gkorobkov/Infrastructure.git
 cd Infrastructure
 ```
 
-**ZIP:** [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), распакуйте и откройте терминал в корневой папке Infrastructure-main.
+**ZIP:** [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), распакуйте и откройте папку Infrastructure-main в Finder или Проводнике. Терминал понадобится только для команд.
 
-### 1.3. Запуск через UI
+### 1.3. Установка и запуск Qdrant через UI
 
-Откройте Docker Desktop → Containers. Если Qdrant уже был установлен, найдите проект Qdrant или контейнер qdrant_cntr и нажмите Start; затем откройте [Dashboard](http://localhost:6333/dashboard). Для первой установки именно конфигурации этого репозитория используйте файл запуска Qdrant: Docker Desktop UI не разворачивает произвольный Compose-файл из репозитория одним стандартным нажатием.
+**Если Qdrant ещё не установлен**
+
+1. Откройте Docker Desktop и дождитесь запуска Engine.
+2. Убедитесь, что порты будут опубликованы только на localhost (см. настройки ниже).
+3. Через поиск Docker Desktop найдите официальный образ [qdrant/qdrant](https://hub.docker.com/r/qdrant/qdrant). Выберите тег latest и нажмите Pull. Если образ уже скачан, откройте Images → Local.
+4. В строке qdrant/qdrant:latest нажмите Run и раскройте Optional settings.
+5. Введите параметры контейнера:
+
+| Поле | Значение |
+|---|---|
+| Container name | qdrant_cntr |
+| Ports — Host port для 6333/tcp | 6333 |
+| Ports — Host port для 6334/tcp | 6334 |
+| Volumes — Host path | абсолютный путь к локальной папке для данных |
+| Volumes — Container path | /qdrant/storage |
+
+Для Host path используйте существующую папку Qdrant/.vlm_data (в Finder скрытые папки отображаются через Cmd+Shift+., в Windows — Вид → Показать → Скрытые элементы). Если её ещё нет, создайте через Finder или Проводник пустую папку Qdrant/ui-data и выберите её; это отдельный каталог для UI-варианта. Не выбирайте папку с чужими данными. На Windows Qdrant предупреждает о возможной несовместимости файловой системы bind mount; при ошибках хранения используйте Qdrant Cloud или совместимую Linux-файловую систему, не отключая проверку.
+
+6. Нажмите Run. В разделе Containers дождитесь статуса Running, проверьте Logs и привязку портов в Inspect.
+7. Откройте [Dashboard](http://localhost:6333/dashboard) и [REST API — коллекции](http://localhost:6333/collections). У новой базы список коллекций пустой.
+
+**Настройка локального доступа (выполнить до Run)**
+
+Перед первым запуском проверьте, что Docker публикует порты только на localhost. В Docker Desktop откройте Settings → Resources → Network (в некоторых версиях Settings → Network). Если есть настройка ограничения публикации портов, выберите режим localhost-only (local-only port binding). Если такой настройки нет, в Settings → Docker Engine добавьте в существующий JSON свойство `"ip": "127.0.0.1"` на верхнем уровне, не удаляя остальные настройки, и нажмите Apply & restart. Это настройка по умолчанию для сети bridge; она влияет на новые контейнеры, а перезапуск Docker может прервать работающие приложения. Если изменить настройку нельзя или локальная привязка не обеспечена, используйте файл запуска из следующего раздела: в нём адрес задан явно. Не запускайте незащищённую базу или n8n на всех сетевых интерфейсах.
+
+После запуска откройте Containers → контейнер → Inspect и проверьте, что в NetworkSettings.Ports у опубликованных портов HostIp равен 127.0.0.1 (или ::1 для IPv6). Если видите 0.0.0.0 или ::, остановите контейнер и исправьте настройки, прежде чем вводить данные.
+
+[Настройки Docker Desktop](https://docs.docker.com/desktop/settings-and-maintenance/settings/) · [Привязка портов к localhost](https://docs.docker.com/engine/network/port-publishing/).
+
+**Если Qdrant уже установлен**
+
+Откройте Docker Desktop → Containers, найдите qdrant_cntr или проект Qdrant и нажмите Start (если остановлен). Проверьте Dashboard. Для остановки используйте Stop, не Delete.
+
+UI-вариант создаёт отдельный контейнер, а не Compose-проект с сетью app-network. Для интеграции с n8n в Docker проще использовать файл запуска и сетевые настройки из раздела 3. Не запускайте одновременно UI-вариант и Compose: совпадут имя контейнера и порты. При переходе между способами остановите старый контейнер, сохраните данные и удалите только контейнер, если требуется освободить имя; явно укажите прежний путь хранения в .env. Не удаляйте каталог данных. Если выбрали UI и всё работает, следующие варианты запуска пропустите.
+
+[Docker Desktop — Images](https://docs.docker.com/desktop/use-desktop/images/) · [Qdrant Local Quickstart](https://qdrant.tech/documentation/quickstart/) · [Требования к хранилищу](https://qdrant.tech/documentation/install/).
 
 ### 1.4. Файл запуска Qdrant
 
@@ -66,9 +101,9 @@ sh Qdrant/qdrant-dck-cmps-up-mac.command
 
 Скрипт создаёт сеть app-network при необходимости и запускает Qdrant через Docker Compose. При повторном запуске используется тот же контейнер и данные.
 
-### 1.5. Команды для запуска Qdrant
+### 1.5. Команды для установки и запуска Qdrant
 
-Если использовали скрипт, пропустите этот раздел. Команды выполняют те же действия с тем же Compose-файлом.
+Если выбрали UI или файл запуска, пропустите этот раздел. Команды выполняют те же действия с тем же Compose-файлом.
 
 **Windows — PowerShell:**
 
@@ -145,7 +180,11 @@ QDRANT_API_KEY=YOUR_API_KEY
 
 Это примеры: замените их своими значениями. Не публикуйте ключ в GitHub, презентациях, скриншотах и общих workflow.
 
-### 2.3. Проверка REST API
+### 2.3. Проверка через Dashboard
+
+Откройте Dashboard из личного кабинета кластера или добавьте `/dashboard` к его URL. В интерфейсе можно управлять коллекциями, смотреть точки, векторы и метаданные, выполнять REST-запросы.
+
+### 2.4. Команды для проверки REST API
 
 Выполните в терминале (Windows PowerShell: используйте `curl.exe` вместо `curl`):
 
@@ -158,10 +197,6 @@ curl -H "api-key: YOUR_API_KEY" "https://YOUR_CLUSTER.cloud.qdrant.io/collection
 ```json
 {"result":{"collections":[]},"status":"ok","time":0.0001}
 ```
-
-### 2.4. Dashboard
-
-Откройте Dashboard из личного кабинета кластера или добавьте `/dashboard` к его URL. В интерфейсе можно управлять коллекциями, смотреть точки, векторы и метаданные, выполнять REST-запросы.
 
 [Официальная инструкция Qdrant Cloud](https://qdrant.tech/documentation/cloud-quickstart/)
 
