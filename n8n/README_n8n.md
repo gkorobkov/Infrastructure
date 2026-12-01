@@ -7,7 +7,7 @@
   - [First-run Windows prompts](#first-run-windows-prompts)
   - [Run again](#run-again)
   - [Settings](#settings)
-  - [Terminal alternative](#terminal-alternative)
+  - [Commands to start n8n](#commands-to-start-n8n)
   - [Files and verification](#files-and-verification)
   - [Local storage and backups](#local-storage-and-backups)
   - [Planned work](#planned-work)
@@ -18,7 +18,7 @@
 
 Install Docker Desktop using the official graphical installer. For an existing n8n deployment, open Docker Desktop → Containers, start the n8n project, and open the local n8n URL. For first-time deployment of this repository, use the launcher below to initialize settings safely.
 
-### Single launcher file
+### n8n setup and start file
 
 Use `n8n-docker-compose-deploy-mac.command` in Finder or run the following from the repository root in Terminal:
 
@@ -64,7 +64,7 @@ Verification: `bash n8n/n8n-test-macos.sh` runs isolated configuration and mocke
 
 Install Docker Desktop using its graphical installer. For an existing deployment, start the n8n project in Docker Desktop → Containers and open the local n8n URL. For initial setup, use the launcher below.
 
-### Single launcher file
+### n8n setup and start file
 
 **Double-click `n8n-docker-compose-deploy-win.cmd`.** Keep the other files in the same `n8n` directory. You do not need a server, domain, Kubernetes, PostgreSQL, or manually generated passwords for this local setup.
 
@@ -110,7 +110,7 @@ On every deployment launch, the launcher checks for `.env` and copies `.env.exam
 
 When changing `N8N_PORT`, the launcher prints and opens the new URL automatically. `N8N_HOST` stays `127.0.0.1`; the script rejects public listening addresses. It explicitly targets Docker Desktop's `desktop-linux` context, even if a different Docker context is currently selected.
 
-## Terminal alternative
+## Commands to start n8n
 
 Double-click is sufficient. If you prefer Windows PowerShell, run the following from the `n8n` directory. All settings are loaded from `.env`; there are no values to replace in this command.
 

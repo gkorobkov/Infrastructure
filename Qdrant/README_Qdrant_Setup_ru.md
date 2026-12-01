@@ -44,9 +44,9 @@ cd Infrastructure
 
 ### 1.3. Запуск через UI
 
-Откройте Docker Desktop → Containers. Если Qdrant уже был установлен, найдите проект Qdrant или контейнер qdrant_cntr и нажмите Start; затем откройте [Dashboard](http://localhost:6333/dashboard). Для первой установки именно конфигурации этого репозитория используйте готовый файл ниже: Docker Desktop UI не разворачивает произвольный Compose-файл из репозитория одним стандартным нажатием.
+Откройте Docker Desktop → Containers. Если Qdrant уже был установлен, найдите проект Qdrant или контейнер qdrant_cntr и нажмите Start; затем откройте [Dashboard](http://localhost:6333/dashboard). Для первой установки именно конфигурации этого репозитория используйте файл запуска Qdrant: Docker Desktop UI не разворачивает произвольный Compose-файл из репозитория одним стандартным нажатием.
 
-### 1.4. Единый командный файл
+### 1.4. Файл запуска Qdrant
 
 Запустите Docker Desktop и дождитесь готовности. В Finder откройте папку Qdrant и дважды нажмите [qdrant-dck-cmps-up-mac.command](qdrant-dck-cmps-up-mac.command); в Проводнике Windows — [qdrant-dck-cmps-up-win.cmd](qdrant-dck-cmps-up-win.cmd). Скрипт создаёт .env при необходимости, запускает контейнер, ждёт готовности API и открывает Dashboard. Ожидается Qdrant is ready.
 
@@ -66,7 +66,7 @@ sh Qdrant/qdrant-dck-cmps-up-mac.command
 
 Скрипт создаёт сеть app-network при необходимости и запускает Qdrant через Docker Compose. При повторном запуске используется тот же контейнер и данные.
 
-### 1.5. Отдельные команды — альтернатива
+### 1.5. Команды для запуска Qdrant
 
 Если использовали скрипт, пропустите этот раздел. Команды выполняют те же действия с тем же Compose-файлом.
 
@@ -93,14 +93,14 @@ Docker автоматически скачает образ Qdrant при нео
 
 ### 1.6. Проверка и остановка
 
-В UI Docker Desktop → Containers проверьте статус Running, логи и кнопку Stop. Для проверки API откройте Dashboard. Для командных файлов и команд проверки ниже вернитесь в корень репозитория. Дождитесь готовности Qdrant.
+В UI Docker Desktop → Containers проверьте статус Running, логи и кнопку Stop. Для проверки API откройте Dashboard. Для файлов и команд проверки и остановки ниже вернитесь в корень репозитория. Дождитесь готовности Qdrant.
 
 | Действие | Windows (PowerShell) | macOS (Terminal) |
 |---|---|---|
 | Проверка | `.\Qdrant\qdrant-check-win.cmd` | `sh Qdrant/qdrant-check-mac.command` |
 | Остановка | `.\Qdrant\qdrant-dck-cmps-down-win.cmd` | `sh Qdrant/qdrant-dck-cmps-down-mac.command` |
 
-Альтернатива — вручную:
+Команды для проверки Qdrant:
 
 ```bash
 docker compose -f Qdrant/docker-compose.yml ps

@@ -10,7 +10,7 @@ Install and start [Docker Desktop](../Docker/README_Docker_Setup_ru.md) on Windo
 
 Use Docker Desktop → Containers to start/stop an existing Qdrant deployment and inspect logs. Open the dashboard in your browser. For initial deployment of this repository's Compose configuration, use the launcher below.
 
-## Quick start — one file
+## Qdrant start, check and stop files
 
 | Action | Windows (PowerShell) | macOS (Terminal) |
 |---|---|---|
@@ -20,7 +20,7 @@ Use Docker Desktop → Containers to start/stop an existing Qdrant deployment an
 
 Double-click the corresponding .command or .cmd file in Finder or Explorer. The start launcher copies .env.example to .env only if missing, creates the shared network, starts Compose, waits for REST readiness, and opens the dashboard. Wait for Qdrant to become ready before running the check. Stop preserves data.
 
-## Alternative — manual commands
+## Commands to start, check and stop Qdrant
 
 Run these instead of the launchers, not in addition to them.
 
