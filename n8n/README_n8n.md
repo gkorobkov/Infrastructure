@@ -41,7 +41,7 @@ This UI option runs a standalone n8n container, not the full external task runne
 
 Choose your OS only.
 
-#### macOS
+#### 3.2.1. macOS
 
 Use `n8n-docker-compose-deploy-mac.command` in Finder or run the following from the repository root in Terminal:
 
@@ -70,18 +70,11 @@ bash n8n/n8n-docker-compose-deploy-mac.sh status # Inspect Docker engine; no ins
 
 `check` creates `.env` if missing and resolves placeholders, so it changes local configuration. It does not render Compose. The Bash parser accepts `N8N_NAME=value` with optional enclosing quotes; it never executes shell expressions. Keep paths and values literal, without inline comments or variable expansion. The env file is saved with owner-only permissions. The UI binds to `127.0.0.1` only; a remote Docker context is rejected.
 
-Use Ctrl+C to interrupt this launch. It does not stop Docker Desktop or containers already started. To stop the stack while retaining its data:
-
-```bash
-cd n8n
-docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml -p n8n-cmpsprj down
-```
-
-Use your configured `N8N_PROJECT_NAME` if changed. Rerun the launcher to start again. Back up `.env` and `.vlm_data` together with n8n stopped. If Docker times out, complete its onboarding; if n8n times out, inspect its container logs in Docker Desktop. If the port is occupied, change `N8N_PORT` in `.env`. The directory lock `.n8n_macos_lock` is removed on normal exit and Ctrl+C. After a power loss, remove that empty lock directory only after confirming no launcher from this directory is running. macOS has no `cancel` argument that terminates other processes.
+Use Ctrl+C to interrupt this launch. It does not stop Docker Desktop or containers already started. Use your configured `N8N_PROJECT_NAME` if changed. Rerun the launcher to start again. Back up `.env` and `.vlm_data` together with n8n stopped. If Docker times out, complete its onboarding; if n8n times out, inspect its container logs in Docker Desktop. If the port is occupied, change `N8N_PORT` in `.env`. The directory lock `.n8n_macos_lock` is removed on normal exit and Ctrl+C. After a power loss, remove that empty lock directory only after confirming no launcher from this directory is running. macOS has no `cancel` argument that terminates other processes.
 
 Verification: `bash n8n/n8n-test-macos.sh` runs isolated configuration and mocked deployment checks without installing software or starting containers. Real macOS installation, Finder permissions, Docker onboarding and native container execution still require testing on a Mac.
 
-#### Windows 11
+#### 3.2.2. Windows 11
 
 **Double-click `n8n-docker-compose-deploy-win.cmd`.** Keep the other files in the same `n8n` directory. You do not need a server, domain, Kubernetes, PostgreSQL, or manually generated passwords for this local setup.
 
@@ -93,7 +86,7 @@ Before each command, the console prints `Goal:` with a short explanation and `RU
 
 Create the n8n owner account in the browser on the first run. Docker Desktop does not need a Docker Hub login just to run this public-image stack; complete any required agreement screen in the Docker Desktop window.
 
-##### First-run Windows prompts
+##### 3.2.2.1. First-run Windows prompts
 
 - Approve the Windows UAC prompt if WSL components need enabling. An administrator account/administrator credentials are required for that Windows operation.
 - After UAC approval, a visible Administrator window shows Windows/WSL setup. WSL install/update runs directly in that console, preserving WSL's native percentage bar. A sufficiently recent WSL version is reused without updating. Docker Desktop installation uses its visible installer window, and Docker Compose runs directly in the original console with its native progress display. Timer messages are disabled for these operations.
@@ -120,7 +113,7 @@ If another setup is running, the console prints a timestamped process snapshot a
 
 ### 3.3. Option C — Manual commands to install and start n8n
 
-For a fresh manual Compose deployment, install and start Docker Desktop, clone or download Infrastructure, and open the repository root. Do not start a second instance if the UI or launcher method is already working.
+Complete steps 1–2 and open the repository root for a fresh manual Compose deployment. Do not start a second instance if the UI or launcher method is already working.
 
 Only for a new empty instance, prepare the configuration and generate two independent secrets.
 
@@ -160,7 +153,16 @@ docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml
 
 Use the configured project name if different. Wait for n8n_dcsvc to be healthy and runners_dcsvc to be running. Open http://localhost:5678/ and check /healthz/readiness. The manual path does not automate OS prerequisites.
 
-## 4. Run again
+## 4. Verify, stop and run again
+
+For every option, open Docker Desktop → Containers, verify that n8n is running and open [readiness](http://localhost:5678/healthz/readiness) and [editor](http://localhost:5678/). For option A, use Start/Stop in Docker Desktop on n8n-ui. For B and C, check that n8n is healthy and its runner is running. For options B and C, to stop the stack while retaining its data, run from the repository root:
+
+```bash
+cd n8n
+docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml -p n8n-cmpsprj down
+```
+
+Use your configured N8N_PROJECT_NAME if changed. For B, repeat the launch file; for C, repeat the Compose up command. Do not mix installation methods.
 
 Double-click the same file again. The project name and data path stay the same, preserving workflows, credentials, the owner account and SQLite data. Keep `.env`: its encryption key is required for saved credentials. Keep the original encryption key. Do not copy unrelated server settings into this file.
 

@@ -39,19 +39,26 @@ Wait for Running, open http://localhost:6333/dashboard and http://localhost:6333
 
 This UI-only option creates a standalone container, not the repository's Compose stack or app-network. Choose only one installation method. Before switching, stop the old container, preserve the bind-mounted data and back up and migrate the data into Qdrant/.vlm_data or another supported component-local path specified in .env; remove only the old container if necessary to free its name. For the full networked setup use the following launch file.
 
-### 3.2. Option B — Qdrant installation, start, check and stop files
+### 3.2. Option B — Qdrant installation and start file
 
-| Action | Windows (PowerShell) | macOS (Terminal) |
-|---|---|---|
-| Start | `.\Qdrant\qdrant-dck-cmps-up-win.cmd` | `sh Qdrant/qdrant-dck-cmps-up-mac.command` |
-| Check | `.\Qdrant\qdrant-check-win.cmd` | `sh Qdrant/qdrant-check-mac.command` |
-| Stop | `.\Qdrant\qdrant-dck-cmps-down-win.cmd` | `sh Qdrant/qdrant-dck-cmps-down-mac.command` |
+| macOS | Windows |
+|---|---|
+| [qdrant-dck-cmps-up-mac.command](qdrant-dck-cmps-up-mac.command) | [qdrant-dck-cmps-up-win.cmd](qdrant-dck-cmps-up-win.cmd) |
 
-Double-click the corresponding .command or .cmd file in Finder or Explorer. The start launcher copies .env.example to .env only if missing, creates the shared network, starts Compose, waits for REST readiness, and opens the dashboard. Wait for Qdrant to become ready before running the check. Stop preserves data.
+Double-click the corresponding .command or .cmd file in Finder or Explorer. The start launcher copies .env.example to .env only if missing, creates the shared network, starts Compose, waits for REST readiness, and opens the dashboard. Expect Qdrant is ready and the dashboard opening.
 
-### 3.3. Option C — Manual commands to install, start, check and stop Qdrant
+### 3.3. Option C — Manual commands to install and start Qdrant
 
-Run these instead of the UI or launch files, not in addition to them. On a fresh machine, start Docker Desktop and download Infrastructure first.
+Run these instead of the UI or launch files, not in addition to them. Complete steps 1–2 and open the repository root.
+
+macOS / Linux:
+
+```bash
+cd Qdrant
+[ -f .env ] || cp .env.example .env
+docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
+docker compose --env-file .env -f docker-compose.yml up -d
+```
 
 Windows PowerShell:
 
@@ -61,24 +68,31 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 docker network inspect app-network 2>$null
 if ($LASTEXITCODE -ne 0) { docker network create app-network }
 docker compose --env-file .env -f docker-compose.yml up -d
-docker compose --env-file .env -f docker-compose.yml ps
-curl.exe -fsS http://127.0.0.1:6333/collections
 ```
 
-macOS / Linux:
+Docker pulls the image when needed. Proceed to verification.
+
+## 4. Verify and stop Qdrant
+
+For any option, open Docker Desktop → Containers, check Running and Logs, and open the [dashboard](http://localhost:6333/dashboard) and [collections](http://localhost:6333/collections). To stop option A use Stop in Docker Desktop, not Delete.
+
+For options B and C, the following files are available for double-clicking in the Qdrant directory:
+
+| Action | macOS | Windows |
+|---|---|---|
+| Check | [qdrant-check-mac.command](qdrant-check-mac.command) | [qdrant-check-win.cmd](qdrant-check-win.cmd) |
+| Stop | [qdrant-dck-cmps-down-mac.command](qdrant-dck-cmps-down-mac.command) | [qdrant-dck-cmps-down-win.cmd](qdrant-dck-cmps-down-win.cmd) |
+
+Or run from the Qdrant directory:
 
 ```bash
-cd Qdrant
-[ -f .env ] || cp .env.example .env
-docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
-docker compose --env-file .env -f docker-compose.yml up -d
 docker compose --env-file .env -f docker-compose.yml ps
 curl -fsS http://127.0.0.1:6333/collections
 ```
 
-Manual stop (all platforms): `docker compose --env-file .env -f docker-compose.yml down`.
+Use curl.exe in Windows PowerShell. Expect a JSON collection list. Manual stop (options B and C): `docker compose --env-file .env -f docker-compose.yml down`. Stop preserves data.
 
-## 4. Configuration
+## 5. Configuration
 
 | Value | Purpose |
 |---|---|
@@ -92,7 +106,7 @@ Manual stop (all platforms): `docker compose --env-file .env -f docker-compose.y
 
 The default data directory is relative to the Compose file. Existing Qdrant/Data contents are not migrated automatically; set QDRANT_DATA_PATH=./Data in .env to retain them until you migrate manually. Preserve any existing custom data path when restarting; changing the path does not migrate data. Do not expose the unauthenticated service publicly.
 
-## 5. Service endpoints
+## 6. Service endpoints
 
 - REST API: http://127.0.0.1:6333
 - Dashboard: http://127.0.0.1:6333/dashboard
@@ -100,7 +114,7 @@ The default data directory is relative to the Compose file. Existing Qdrant/Data
 
 For n8n on the same Docker network use `http://qdrant_cntr:6333`.
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 If Docker is not ready, start Docker Desktop. If the port is occupied, check the existing container. If collections disappear, verify the bind mount and restore the previous path before making changes.
 
