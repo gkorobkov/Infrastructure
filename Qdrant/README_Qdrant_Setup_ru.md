@@ -95,7 +95,7 @@ cd Infrastructure
 
 Откройте Docker Desktop → Containers, найдите qdrant_cntr или проект Qdrant и нажмите Start (если остановлен). Проверьте Dashboard. Для остановки используйте Stop, не Delete.
 
-Вариант A через Docker Desktop создаёт отдельный контейнер, а не Compose-проект с сетью app-network. Для интеграции с n8n в Docker проще использовать [файл запуска](#132-вариант-b--файл-установки-и-запуска-qdrant) и [сетевые настройки](#4-подключение-к-n8n). Не запускайте одновременно UI-вариант и Compose: совпадут имя контейнера и порты. При переходе между способами остановите старый контейнер, сохраните данные и удалите только контейнер, если требуется освободить имя; сделайте резервную копию и перенесите данные в Qdrant/.vlm_data либо другой поддерживаемый каталог внутри компонента, явно указанный в .env. Не удаляйте каталог данных. Если вариант A работает, перейдите к [разделу 1.4](#14-проверка-и-остановка-qdrant).
+Вариант A через Docker Desktop создаёт отдельный контейнер, а не Compose-проект с сетью app-network. Для подключения из локального n8n в Docker Desktop сначала проверьте адрес `http://host.docker.internal:6333` по [инструкции подключения](#41-проверка-локального-подключения-в-n8n). Не запускайте одновременно UI-вариант и Compose: совпадут имя контейнера и порты. При переходе между способами остановите старый контейнер, сохраните данные и удалите только контейнер, если требуется освободить имя; сделайте резервную копию и перенесите данные в Qdrant/.vlm_data либо другой поддерживаемый каталог внутри компонента, явно указанный в .env. Не удаляйте каталог данных. Если вариант A работает, перейдите к [разделу 1.4](#14-проверка-и-остановка-qdrant).
 
 [Docker Desktop — Docker Hub и другие разделы](https://docs.docker.com/desktop/use-desktop/) · [Docker Hub Quickstart](https://docs.docker.com/docker-hub/quickstart/) · [Docker Desktop — Images](https://docs.docker.com/desktop/use-desktop/images/) · [Qdrant Local Quickstart](https://qdrant.tech/documentation/quickstart/) · [Требования к хранилищу](https://qdrant.tech/documentation/install/).
 
@@ -283,27 +283,84 @@ curl -H "api-key: YOUR_API_KEY" "https://YOUR_CLUSTER.cloud.qdrant.io/collection
 
 ## 4. Подключение к n8n
 
-Используйте ноду **Qdrant Vector Store**. Создайте Qdrant credentials с URL и API Key. Для локальной базы без аутентификации ключ не нужен; если конкретная версия n8n требует заполнить поле, настройте локальную аутентификацию или используйте совместимый вариант подключения.
+Если вы используете **локальные n8n и Qdrant на одном компьютере с Docker Desktop (macOS или Windows)**, сначала проверьте подключение из n8n по адресу `http://host.docker.internal:6333`. Это простой вариант для учебной среды: если проверка успешна, дополнительно объединять контейнеры в сеть не нужно.
 
-| Параметр | Local | Cloud |
-|---|---|---|
-| Qdrant URL | `http://localhost:6333` | Cluster Endpoint |
-| API Key | Не нужен по умолчанию | Database API Key |
-| Collection Name | `course_docs` (пример) | `course_docs` (пример) |
+Выберите **только один** адрес в зависимости от того, где запущены n8n и Qdrant.
 
-Размерность векторов коллекции должна соответствовать выбранной модели эмбеддингов. Не смешивайте эмбеддинги разных моделей в одной коллекции.
+| Условие | Qdrant URL в n8n |
+|---|---|
+| n8n в Docker Desktop, локальный Qdrant на том же компьютере | [`http://host.docker.internal:6333`](#41-проверка-локального-подключения-в-n8n) |
+| n8n и Qdrant в общей Docker-сети | [`http://qdrant_cntr:6333`](#42-подключение-через-общую-docker-сеть) |
+| n8n запущен непосредственно в ОС, без Docker; Qdrant на том же компьютере | `http://localhost:6333` |
+| Qdrant Cloud (n8n локальный или облачный) | [Cluster Endpoint](#43-подключение-к-qdrant-cloud) |
 
-Установить n8n можно по [отдельной инструкции](../n8n/README_n8n_Setup_ru.md).
+Если n8n работает в Docker, `localhost` внутри него указывает на сам контейнер n8n, а не на компьютер пользователя. Docker Desktop предоставляет специальное DNS-имя `host.docker.internal` для обращения из контейнера к сервисам компьютера. См. [документацию Docker](https://docs.docker.com/desktop/features/networking/networking-how-tos/#connect-a-container-to-a-service-on-the-host).
 
-Если n8n работает в Docker, localhost внутри n8n — это сам контейнер n8n. Подключите оба контейнера к одной Docker-сети:
+### 4.1. Проверка локального подключения в n8n
+
+Если n8n и Qdrant уже установлены на одном компьютере, выполните проверку без изменения Docker Compose и без создания дополнительных сетей.
+
+1. В Docker Desktop → Containers убедитесь, что оба приложения запущены.
+2. В браузере откройте [Qdrant Dashboard](http://localhost:6333/dashboard) или [список коллекций](http://localhost:6333/collections). У новой базы пустой список — нормальный результат.
+3. Откройте [локальный n8n](http://localhost:5678/) (если меняли порт, используйте свой адрес).
+4. Добавьте в workflow ноду **Qdrant Vector Store**. В поле выбора учётных данных (Credential to connect with) выберите **Create new credential** или откройте уже созданные Qdrant API credentials.
+5. На вкладке **Connection** заполните поля:
+
+| Поле | Значение |
+|---|---|
+| Имя credentials | Local Qdrant account |
+| API Key | Оставьте пустым, если локальная аутентификация Qdrant не настроена |
+| Qdrant URL | `http://host.docker.internal:6333` |
+
+Если используется n8n непосредственно в ОС, без Docker, в поле Qdrant URL укажите `http://localhost:6333`.
+
+6. Нажмите **Save**. Ожидается зелёное сообщение **Connection tested successfully**. Для повторной проверки нажмите **Retry**, если кнопка отображается.
+7. Выберите сохранённые credentials в Qdrant Vector Store и нужную коллекцию Qdrant.
+
+Если тест успешен, переходите к настройке workflow. Другие способы подключения не требуются. Если браузер открывает Qdrant, но n8n не подключается по `host.docker.internal`, проверьте, что n8n и Qdrant запущены на одном компьютере. Доступ через этот адрес зависит от конфигурации Docker Desktop и публикации порта. При необходимости используйте [вариант с общей Docker-сетью](#42-подключение-через-общую-docker-сеть). Не открывайте порт Qdrant на всех сетевых интерфейсах ради подключения.
+
+### 4.2. Подключение через общую Docker-сеть
+
+Если предыдущий способ не сработал или вы хотите обращаться к Qdrant напрямую из контейнера n8n, подключите оба контейнера к одной пользовательской Docker-сети.
+
+В Docker Desktop → Containers найдите фактические имена контейнеров n8n и Qdrant. Qdrant, установленный через файлы Infrastructure, называется `qdrant_cntr` и уже подключён к `app-network`. Для установки через Docker Desktop UI имя n8n — `n8n-ui`, если вы использовали предложенные параметры. Для Compose имя n8n зависит от проекта.
+
+**Для macOS:** откройте Terminal.
+
+**Для Windows:** откройте PowerShell.
+
+Если сети `app-network` ещё нет, создайте её:
 
 ```bash
-docker network connect app-network n8n
+docker network create app-network
 ```
 
-Замените `n8n` фактическим именем контейнера. Qdrant уже подключён к app-network при установке через Compose. Если выбран UI-вариант, сначала создайте app-network, если её ещё нет, командой `docker network create app-network`, затем подключите Qdrant командой `docker network connect app-network qdrant_cntr`. Если контейнер уже в этой сети, повторно подключать его не нужно. Для n8n, созданного через UI, имя контейнера — n8n-ui. Если n8n уже в этой сети, пропустите команду. Используйте URL `http://qdrant_cntr:6333`.
+Подключите контейнеры, которые ещё не входят в эту сеть (замените имена фактическими, если они отличаются):
 
-Для облачного n8n рекомендуется облачный Qdrant.
+```bash
+docker network connect app-network qdrant_cntr
+docker network connect app-network N8N_CONTAINER_NAME
+```
+
+Проверьте состав сети:
+
+```bash
+docker network inspect app-network
+```
+
+Оба контейнера должны отображаться в списке Containers. В Qdrant API credentials в n8n укажите `http://qdrant_cntr:6333` (или фактическое имя Qdrant), оставьте API Key пустым для базы без аутентификации и сохраните credentials. Ожидается **Connection tested successfully**.
+
+### 4.3. Подключение к Qdrant Cloud
+
+Если вы используете облачный n8n (например, n8n Cloud или Amvera), а Qdrant запущен на вашем ноутбуке, адреса localhost и host.docker.internal не обеспечат доступ к этой базе. Для такого сценария рекомендуется Qdrant Cloud.
+
+В Qdrant API credentials укажите точный Cluster Endpoint и Database API Key из [раздела 2](#2-вариант-2--qdrant-cloud). Нажмите Save и убедитесь, что появилось **Connection tested successfully**. Этот же вариант подходит для локального n8n с облачным Qdrant. Universal HTTP Proxy для серверных запросов n8n не нужен.
+
+### 4.4. Выбор коллекции в Qdrant Vector Store
+
+В ноде **Qdrant Vector Store** выберите сохранённые credentials и нужную коллекцию (например, `course_docs`). Размерность векторов коллекции должна соответствовать выбранной модели эмбеддингов. Не смешивайте эмбеддинги разных моделей в одной коллекции.
+
+Установить n8n можно по [отдельной инструкции](../n8n/README_n8n_Setup_ru.md).
 
 ## 5. Troubleshooting — типовые проблемы
 
@@ -314,7 +371,7 @@ docker network connect app-network n8n
 | Порт 6333 занят | Освободите порт; проверьте, не работает ли другой контейнер Qdrant |
 | HTTP 401/403 | Проверьте ключ кластера и его права |
 | CORS | Для Cloud см. [настройку Proxy в RAG](#32-qdrant-cloud); для Local проверьте разрешения браузера, Proxy для localhost не используйте |
-| n8n не видит localhost | Используйте общую Docker-сеть либо Qdrant Cloud |
+| n8n в Docker не видит localhost | Для локального Docker Desktop сначала проверьте `http://host.docker.internal:6333`; если не работает, используйте [общую сеть](#42-подключение-через-общую-docker-сеть). Для облачного n8n используйте Qdrant Cloud |
 | Ошибка размерности | Сверьте размерность коллекции и модели эмбеддингов |
 
 ## 6. Чек-лист готовности

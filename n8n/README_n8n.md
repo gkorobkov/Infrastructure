@@ -218,6 +218,12 @@ The new default is ./.vlm_data; legacy ./VLM_DATA is still accepted. Move data m
 
 Persistent storage uses an explicit bind mount from `N8N_DATA_PATH=./.vlm_data` to `/home/node/.n8n`. Relative paths resolve from the directory containing `n8n-compose-local.yaml`, even when launching from another directory. Keep the data directory and the original encryption key together when backing up or moving the installation. If an earlier deployment used a Docker-managed volume, copy its data into this directory with n8n stopped before starting with the bind mount; changing the mount alone does not transfer existing data.
 
-## 9. Troubleshooting
+## 9. Connect Qdrant to n8n
+
+If n8n runs in Docker Desktop on the same macOS or Windows computer as local Qdrant, first try `http://host.docker.internal:6333`. Verify that Qdrant is running by opening [its dashboard](http://localhost:6333/dashboard). In n8n, open or create Qdrant API credentials from the Qdrant Vector Store node, set **Qdrant URL** to that address and leave **API Key** empty if local authentication is disabled. Save and expect **Connection tested successfully**. If successful, no extra network configuration is needed.
+
+If the test fails, use a [shared Docker network](../Qdrant/README_Qdrant_Setup_ru.md#42-подключение-через-общую-docker-сеть) and `http://qdrant_cntr:6333`. Use `http://localhost:6333` when n8n runs directly on the same host outside Docker. For cloud n8n, use Qdrant Cloud's endpoint and database API key instead. See the [complete connection instructions](../Qdrant/README_Qdrant_Setup_ru.md#4-подключение-к-n8n).
+
+## 10. Troubleshooting
 
 If Docker is not ready, complete Docker Desktop onboarding. If the n8n port is occupied, adjust N8N_PORT in .env. Check container logs in Docker Desktop. Preserve the existing encryption key and data directory when resolving errors. See the [Russian setup guide](README_n8n_Setup_ru.md) for additional steps.
