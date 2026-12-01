@@ -27,27 +27,14 @@
 
 ### 1.1. Подготовка Docker
 
-Сначала установите Docker Desktop по [инструкции для macOS и Windows](../Docker/README_Docker_Setup_ru.md). Если Docker уже работает, повторно устанавливать его не нужно.
+Сначала установите Docker Desktop по [инструкции для macOS и Windows](../Docker/README_Docker_Setup_ru.md). Если Docker уже работает, повторно устанавливать его не нужно. Выберите один способ: через UI, файл запуска или команды. Для варианта через UI скачивать репозиторий не требуется.
 
-### 1.2. Скачивание Infrastructure
-
-Для установки исключительно через Docker Desktop скачивать репозиторий не обязательно (создайте каталог данных в удобном месте). Для файлов запуска или Compose скачайте Infrastructure. Если Infrastructure уже скачан, пропустите этот шаг. Иначе выберите один способ: Git (предпочтительно) или ZIP. Оба выполнять не нужно.
-
-**Git:**
-
-```bash
-git clone https://github.com/gkorobkov/Infrastructure.git
-cd Infrastructure
-```
-
-**ZIP:** [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), распакуйте и откройте папку Infrastructure-main в Finder или Проводнике. Терминал понадобится только для команд.
-
-### 1.3. Установка и запуск Qdrant через UI
+### 1.2. Установка и запуск Qdrant через UI
 
 **Если Qdrant ещё не установлен**
 
 1. Откройте Docker Desktop и дождитесь запуска Engine.
-2. Убедитесь, что порты будут опубликованы только на localhost (см. настройки ниже).
+2. До запуска настройте [публикацию портов только на localhost](../Docker/README_Docker_Setup_ru.md#3-настройка-локального-доступа-через-ui). Это общая настройка Docker Desktop через UI.
 3. Через поиск Docker Desktop найдите официальный образ [qdrant/qdrant](https://hub.docker.com/r/qdrant/qdrant). Выберите тег latest и нажмите Pull. Если образ уже скачан, откройте Images → Local.
 4. В строке qdrant/qdrant:latest нажмите Run и раскройте Optional settings.
 5. Введите параметры контейнера:
@@ -60,28 +47,33 @@ cd Infrastructure
 | Volumes — Host path | абсолютный путь к локальной папке для данных |
 | Volumes — Container path | /qdrant/storage |
 
-Для Host path используйте существующую папку Qdrant/.vlm_data (в Finder скрытые папки отображаются через Cmd+Shift+., в Windows — Вид → Показать → Скрытые элементы). Если её ещё нет, создайте через Finder или Проводник пустую папку Qdrant/ui-data и выберите её; это отдельный каталог для UI-варианта. Не выбирайте папку с чужими данными. На Windows Qdrant предупреждает о возможной несовместимости файловой системы bind mount; при ошибках хранения используйте Qdrant Cloud или совместимую Linux-файловую систему, не отключая проверку.
+Для новой установки в Host path выберите пустую папку для данных. Если репозиторий скачан и Qdrant/.vlm_data уже существует и пуста, можно выбрать её. Иначе создайте через Finder или Проводник отдельную папку вне Git-репозитория, например Documents/Qdrant/data. Скрытые папки показываются в Finder через Cmd+Shift+., в Windows — Вид → Показать → Скрытые элементы. Не выбирайте папку с чужими данными. На Windows Qdrant предупреждает о возможной несовместимости файловой системы bind mount; при ошибках хранения используйте Qdrant Cloud или совместимую Linux-файловую систему, не отключая проверку.
 
-6. Нажмите Run. В разделе Containers дождитесь статуса Running, проверьте Logs и привязку портов в Inspect.
+6. Нажмите Run. В разделе Containers дождитесь статуса Running, проверьте Logs и Inspect → NetworkSettings.Ports: HostIp должен быть 127.0.0.1 или ::1, а не 0.0.0.0/::. При небезопасной привязке остановите контейнер.
 7. Откройте [Dashboard](http://localhost:6333/dashboard) и [REST API — коллекции](http://localhost:6333/collections). У новой базы список коллекций пустой.
-
-**Настройка локального доступа (выполнить до Run)**
-
-Перед первым запуском проверьте, что Docker публикует порты только на localhost. В Docker Desktop откройте Settings → Resources → Network (в некоторых версиях Settings → Network). Если есть настройка ограничения публикации портов, выберите режим localhost-only (local-only port binding). Если такой настройки нет, в Settings → Docker Engine добавьте в существующий JSON свойство `"ip": "127.0.0.1"` на верхнем уровне, не удаляя остальные настройки, и нажмите Apply & restart. Это настройка по умолчанию для сети bridge; она влияет на новые контейнеры, а перезапуск Docker может прервать работающие приложения. Если изменить настройку нельзя или локальная привязка не обеспечена, используйте файл запуска из следующего раздела: в нём адрес задан явно. Не запускайте незащищённую базу или n8n на всех сетевых интерфейсах.
-
-После запуска откройте Containers → контейнер → Inspect и проверьте, что в NetworkSettings.Ports у опубликованных портов HostIp равен 127.0.0.1 (или ::1 для IPv6). Если видите 0.0.0.0 или ::, остановите контейнер и исправьте настройки, прежде чем вводить данные.
-
-[Настройки Docker Desktop](https://docs.docker.com/desktop/settings-and-maintenance/settings/) · [Привязка портов к localhost](https://docs.docker.com/engine/network/port-publishing/).
 
 **Если Qdrant уже установлен**
 
 Откройте Docker Desktop → Containers, найдите qdrant_cntr или проект Qdrant и нажмите Start (если остановлен). Проверьте Dashboard. Для остановки используйте Stop, не Delete.
 
-UI-вариант создаёт отдельный контейнер, а не Compose-проект с сетью app-network. Для интеграции с n8n в Docker проще использовать файл запуска и сетевые настройки из раздела 3. Не запускайте одновременно UI-вариант и Compose: совпадут имя контейнера и порты. При переходе между способами остановите старый контейнер, сохраните данные и удалите только контейнер, если требуется освободить имя; явно укажите прежний путь хранения в .env. Не удаляйте каталог данных. Если выбрали UI и всё работает, следующие варианты запуска пропустите.
+UI-вариант создаёт отдельный контейнер, а не Compose-проект с сетью app-network. Для интеграции с n8n в Docker проще использовать файл запуска и сетевые настройки из раздела 3. Не запускайте одновременно UI-вариант и Compose: совпадут имя контейнера и порты. При переходе между способами остановите старый контейнер, сохраните данные и удалите только контейнер, если требуется освободить имя; сделайте резервную копию и перенесите данные в Qdrant/.vlm_data либо другой поддерживаемый каталог внутри компонента, явно указанный в .env. Не удаляйте каталог данных. Если выбрали UI и всё работает, следующие варианты запуска пропустите.
 
 [Docker Desktop — Images](https://docs.docker.com/desktop/use-desktop/images/) · [Qdrant Local Quickstart](https://qdrant.tech/documentation/quickstart/) · [Требования к хранилищу](https://qdrant.tech/documentation/install/).
 
-### 1.4. Файл запуска Qdrant
+### 1.3. Файл запуска Qdrant
+
+#### Скачивание Infrastructure
+
+Для файла запуска или Compose скачайте Infrastructure. Если Infrastructure уже скачан, пропустите этот шаг. Иначе выберите один способ: Git (предпочтительно) или ZIP. Оба выполнять не нужно.
+
+**Git:**
+
+```bash
+git clone https://github.com/gkorobkov/Infrastructure.git
+cd Infrastructure
+```
+
+**ZIP:** [скачайте архив](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), распакуйте и откройте папку Infrastructure-main в Finder или Проводнике. Терминал понадобится только для команд.
 
 Запустите Docker Desktop и дождитесь готовности. В Finder откройте папку Qdrant и дважды нажмите [qdrant-dck-cmps-up-mac.command](qdrant-dck-cmps-up-mac.command); в Проводнике Windows — [qdrant-dck-cmps-up-win.cmd](qdrant-dck-cmps-up-win.cmd). Скрипт создаёт .env при необходимости, запускает контейнер, ждёт готовности API и открывает Dashboard. Ожидается Qdrant is ready.
 
@@ -101,9 +93,18 @@ sh Qdrant/qdrant-dck-cmps-up-mac.command
 
 Скрипт создаёт сеть app-network при необходимости и запускает Qdrant через Docker Compose. При повторном запуске используется тот же контейнер и данные.
 
-### 1.5. Команды для установки и запуска Qdrant
+### 1.4. Команды для установки и запуска Qdrant
 
-Если выбрали UI или файл запуска, пропустите этот раздел. Команды выполняют те же действия с тем же Compose-файлом.
+Если выбрали UI или файл запуска, пропустите этот раздел. Для установки с нуля скачайте Infrastructure одним из способов в разделе 1.3, если ещё не скачивали, и запустите Docker Desktop. Команды выполняют те же действия с тем же Compose-файлом.
+
+**macOS / Linux — Terminal:**
+
+```bash
+cd Qdrant
+[ -f .env ] || cp .env.example .env
+docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
+docker compose --env-file .env -f docker-compose.yml up -d
+```
 
 **Windows — PowerShell:**
 
@@ -115,18 +116,9 @@ if ($LASTEXITCODE -ne 0) { docker network create app-network }
 docker compose --env-file .env -f docker-compose.yml up -d
 ```
 
-**macOS / Linux — Terminal:**
-
-```bash
-cd Qdrant
-[ -f .env ] || cp .env.example .env
-docker network inspect app-network >/dev/null 2>&1 || docker network create app-network
-docker compose --env-file .env -f docker-compose.yml up -d
-```
-
 Docker автоматически скачает образ Qdrant при необходимости. Данные по умолчанию находятся в `Qdrant/.vlm_data`; параметр `QDRANT_DATA_PATH=./.vlm_data` задан в `.env.example`. Существующий `.env` не перезаписывается. Если данные ранее лежали в `Qdrant/Data`, укажите старый путь в `.env` либо перенесите данные после остановки контейнера и резервного копирования. Старый контейнер, созданный отдельной командой docker run, не переносит данные автоматически: не удаляйте его данные и освободите порт 6333 перед запуском Compose.
 
-### 1.6. Проверка и остановка
+### 1.5. Проверка и остановка
 
 В UI Docker Desktop → Containers проверьте статус Running, логи и кнопку Stop. Для проверки API откройте Dashboard. Для файлов и команд проверки и остановки ниже вернитесь в корень репозитория. Дождитесь готовности Qdrant.
 
@@ -222,7 +214,7 @@ curl -H "api-key: YOUR_API_KEY" "https://YOUR_CLUSTER.cloud.qdrant.io/collection
 docker network connect app-network n8n
 ```
 
-Замените `n8n` фактическим именем контейнера. Qdrant уже подключён к app-network через Compose. Если n8n уже в этой сети, пропустите команду. Используйте URL `http://qdrant_cntr:6333`.
+Замените `n8n` фактическим именем контейнера. Qdrant уже подключён к app-network при установке через Compose. Если выбран UI-вариант, сначала создайте app-network, если её ещё нет, командой `docker network create app-network`, затем подключите Qdrant командой `docker network connect app-network qdrant_cntr`. Если контейнер уже в этой сети, повторно подключать его не нужно. Для n8n, созданного через UI, имя контейнера — n8n-ui. Если n8n уже в этой сети, пропустите команду. Используйте URL `http://qdrant_cntr:6333`.
 
 Для облачного n8n рекомендуется облачный Qdrant.
 

@@ -16,11 +16,11 @@
 
 ### UI installation and startup
 
-For a fresh, standalone installation, open Docker Desktop, find n8nio/n8n using image search, select the tag from .env.example, pull it, then choose Images → Local → Run → Optional settings. Use container name n8n-ui, host port 5678 for container port 5678/tcp, a persistent absolute host data directory mounted at /home/node/.n8n, and separate environment entries TZ and GENERIC_TIMEZONE (for example Europe/Moscow), plus N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true. Use an empty folder for a new instance and keep the data directory and generated key together.
+For a fresh, standalone installation, open Docker Desktop, find n8nio/n8n using image search, select the tag from .env.example, pull it, then choose Images → Local → Run → Optional settings. Use container name n8n-ui, host port 5678 for container port 5678/tcp, a persistent absolute host data directory mounted at /home/node/.n8n, and separate environment entries TZ and GENERIC_TIMEZONE (for example Europe/Moscow), plus N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true. Use an empty component-local .vlm_data folder if available, or a standalone folder outside the Git repository, and keep the data directory and generated key together.
 
 Before starting, ensure ports bind to localhost only; see the [shared Docker port setup](../Qdrant/README_Qdrant.md#install-and-start-qdrant-in-docker-desktop). If this cannot be ensured, use the launcher instead. After Run, inspect published HostIp in the Containers view and stop if it binds all interfaces. Open http://localhost:5678/, create the owner account, and verify readiness. For an existing deployment, use Containers → Start/Stop and Logs.
 
-This UI option runs a standalone n8n container, not the full external task runner stack. Do not share its database with a running Compose instance or reuse the port simultaneously. Preserve the original encryption key and data when migrating. For the full environment use the launcher below. See [Docker Images](https://docs.docker.com/desktop/use-desktop/images/).
+This UI option runs a standalone n8n container, not the full external task runner stack. Do not share its database with a running Compose instance or reuse the port simultaneously. Preserve the original encryption key and migrate backed-up data into n8n/.vlm_data when switching to the repository Compose stack. For the full environment use the launcher below. See [Docker Images](https://docs.docker.com/desktop/use-desktop/images/).
 
 ### n8n setup and start file
 
@@ -116,7 +116,47 @@ When changing `N8N_PORT`, the launcher prints and opens the new URL automaticall
 
 ## Commands to start n8n
 
-For a fresh manual Compose deployment, follow the [manual configuration and startup procedure](README_n8n_Setup_ru.md#4-команды-для-запуска-n8n-через-docker-compose): copy .env.example only if .env is absent, generate separate encryption and runner tokens only for a new empty instance, preserve existing keys, then pull and start the Compose stack and check readiness. For an already configured instance the following launches the existing Windows file.
+For a fresh manual Compose deployment, install and start Docker Desktop, clone or download Infrastructure, and open the repository root. Do not start a second instance if the UI or launcher method is already working.
+
+Only for a new empty instance, prepare the configuration and generate two independent secrets.
+
+macOS:
+
+```bash
+cd n8n
+[ -f .env ] || cp .env.example .env
+openssl rand -hex 32
+openssl rand -hex 32
+```
+
+Windows PowerShell:
+
+```powershell
+cd n8n
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+    1..2 | ForEach-Object {
+        $bytes = New-Object byte[] 32
+        $rng.GetBytes($bytes)
+        [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+    }
+} finally { $rng.Dispose() }
+```
+
+In a local editor, replace the exact GENERATE_ON_FIRST_RUN placeholders for N8N_ENCRYPTION_KEY and N8N_RUNNERS_AUTH_TOKEN with the two different values. Preserve existing settings and secrets; if .env.local exists, copy its original settings instead of the template. Never regenerate the encryption key of an existing database or disclose the values.
+
+From the n8n directory (both platforms):
+
+```bash
+docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml -p n8n-cmpsprj pull
+docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml -p n8n-cmpsprj up -d
+docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml -p n8n-cmpsprj ps
+```
+
+Use the configured project name if different. Wait for n8n_dcsvc to be healthy and runners_dcsvc to be running. Open http://localhost:5678/ and check /healthz/readiness. The manual path does not automate OS prerequisites.
+
+For an already configured instance, you can also run the existing Windows file from a terminal:
 
 Double-click is sufficient. If you prefer Windows PowerShell, run the following from the `n8n` directory. All settings are loaded from `.env`; there are no values to replace in this command.
 
