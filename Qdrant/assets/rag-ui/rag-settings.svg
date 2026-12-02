@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Source: https://github.com/gkorobkov/AI-Agents-Lab/blob/360e3a070373360c1d9f088f54ac8f0f435348d1/ui/rag-console.js; standalone button rendering for documentation. -->
+  <rect x="1" y="1" width="30" height="30" rx="4" fill="#192b3a" stroke="#30455b"/>
+  <svg x="6" y="6" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00c8f0" stroke-width="2" stroke-linejoin="round"><path d="M9.5 2h5l.5 3 2 1.2 2.8-1 2.5 4.3L20 11.4v2.2l2.3 1.9-2.5 4.3-2.8-1-2 1.2-.5 3h-5L9 20l-2-1.2-2.8 1-2.5-4.3L4 13.6v-2.2L1.7 9.5l2.5-4.3 2.8 1L9 5Z" transform="translate(0 -.5)"/><circle cx="12" cy="12" r="3.5"/></svg>
+</svg>
