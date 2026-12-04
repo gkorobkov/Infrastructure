@@ -1,3 +1,19 @@
+# Table of contents
+
+- [Qdrant](#qdrant)
+  - [1. Download Infrastructure](#1-download-infrastructure)
+    - [1.1. Option A — Git](#11-option-a--git)
+    - [1.2. Option B — ZIP](#12-option-b--zip)
+  - [2. Prepare Docker Desktop](#2-prepare-docker-desktop)
+  - [3. Install and start Qdrant](#3-install-and-start-qdrant)
+    - [3.1. Option A — Install and start Qdrant through Docker Desktop UI](#31-option-a--install-and-start-qdrant-through-docker-desktop-ui)
+    - [3.2. Option B — Qdrant installation and start file](#32-option-b--qdrant-installation-and-start-file)
+    - [3.3. Option C — Manual commands to install and start Qdrant](#33-option-c--manual-commands-to-install-and-start-qdrant)
+  - [4. Verify and stop Qdrant](#4-verify-and-stop-qdrant)
+  - [5. Configuration](#5-configuration)
+  - [6. Service endpoints](#6-service-endpoints)
+  - [7. Troubleshooting](#7-troubleshooting)
+
 # Qdrant
 
 Qdrant is a vector database for RAG, semantic search and embedding-based lookup. This directory deploys a local Docker Compose service with persistent storage.

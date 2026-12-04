@@ -1,3 +1,25 @@
+# Table of contents
+
+- [Local n8n installation and operation](#local-n8n-installation-and-operation)
+  - [1. Download Infrastructure](#1-download-infrastructure)
+    - [1.1. Option A — Git](#11-option-a--git)
+    - [1.2. Option B — ZIP](#12-option-b--zip)
+  - [2. Prepare Docker Desktop](#2-prepare-docker-desktop)
+  - [3. Install and start n8n](#3-install-and-start-n8n)
+    - [3.1. Option A — Install and start n8n through Docker Desktop UI](#31-option-a--install-and-start-n8n-through-docker-desktop-ui)
+    - [3.2. Option B — n8n installation and start file](#32-option-b--n8n-installation-and-start-file)
+      - [3.2.1. macOS](#321-macos)
+      - [3.2.2. Windows 11](#322-windows-11)
+        - [3.2.2.1. First-run Windows prompts](#3221-first-run-windows-prompts)
+    - [3.3. Option C — Manual commands to install and start n8n](#33-option-c--manual-commands-to-install-and-start-n8n)
+  - [4. Verify, stop and run again](#4-verify-stop-and-run-again)
+  - [5. Settings](#5-settings)
+  - [6. Files and verification](#6-files-and-verification)
+  - [7. Planned work](#7-planned-work)
+  - [8. Local storage and backups](#8-local-storage-and-backups)
+  - [9. Connect Qdrant to n8n](#9-connect-qdrant-to-n8n)
+  - [10. Troubleshooting](#10-troubleshooting)
+
 # Local n8n installation and operation
 
 [Russian setup guide](README_n8n_Setup_ru.md)

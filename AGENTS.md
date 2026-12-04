@@ -1,3 +1,18 @@
+# Table of contents
+
+- [Repository Guidelines](#repository-guidelines)
+  - [Project Structure & Module Organization](#project-structure--module-organization)
+  - [Build, Test, and Development Commands](#build-test-and-development-commands)
+  - [Coding Style & Naming Conventions](#coding-style--naming-conventions)
+    - [Git line endings and direct API writes](#git-line-endings-and-direct-api-writes)
+  - [Documentation Structure](#documentation-structure)
+  - [Environment Variables and Persistent Storage](#environment-variables-and-persistent-storage)
+  - [File Naming and Agent Communication](#file-naming-and-agent-communication)
+  - [Universal HTTP Proxy](#universal-http-proxy)
+  - [Installation and operation runbooks](#installation-and-operation-runbooks)
+  - [Component-specific setup guides](#component-specific-setup-guides)
+  - [UI-first installation and runtime configuration](#ui-first-installation-and-runtime-configuration)
+
 # Repository Guidelines
 
 Name local n8n Docker Compose deployment launchers `n8n-docker-compose-deploy-win.cmd` / `.ps1` for Windows and `n8n-docker-compose-deploy-mac.command` / `.sh` for macOS. The OS suffix replaces the previous `local` suffix for these launchers. Use .env and .env.example for local settings; update launcher references, resume commands, process identity checks, tests and documentation together when renaming.

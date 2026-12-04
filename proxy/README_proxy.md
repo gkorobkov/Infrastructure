@@ -1,3 +1,19 @@
+# Table of contents
+
+- [Universal HTTP Proxy](#universal-http-proxy)
+  - [1. Download Infrastructure](#1-download-infrastructure)
+    - [1.1. Option A — Git](#11-option-a--git)
+    - [1.2. Option B — ZIP](#12-option-b--zip)
+  - [2. Install and start Proxy](#2-install-and-start-proxy)
+    - [2.1. Option A — Finder/Explorer preparation and browser verification (no graphical installer)](#21-option-a--finderexplorer-preparation-and-browser-verification-no-graphical-installer)
+    - [2.2. Option B — Proxy installation and start files](#22-option-b--proxy-installation-and-start-files)
+    - [2.3. Option C — Manual installation and commands to start Proxy](#23-option-c--manual-installation-and-commands-to-start-proxy)
+  - [3. How it works](#3-how-it-works)
+  - [4. API contract](#4-api-contract)
+  - [5. Security boundaries](#5-security-boundaries)
+  - [6. Troubleshooting — problems and limitations](#6-troubleshooting--problems-and-limitations)
+    - [6.1. Diagnostic logs](#61-diagnostic-logs)
+
 # Universal HTTP Proxy
 
 [Russian setup guide](README_proxy_Setup_ru.md)

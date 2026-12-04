@@ -1,3 +1,13 @@
+# Table of contents
+
+- [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
+  - [1. Скачивание и подготовка](#1-скачивание-и-подготовка)
+  - [2. Установка и запуск Cloudflare Quick Tunnel](#2-установка-и-запуск-cloudflare-quick-tunnel)
+    - [2.1. Вариант A — Подготовка через браузер](#21-вариант-a--подготовка-через-браузер)
+    - [2.2. Вариант B — Файл установки и запуска Cloudflare Quick Tunnel](#22-вариант-b--файл-установки-и-запуска-cloudflare-quick-tunnel)
+    - [2.3. Вариант C — Команды для ручной установки и запуска Cloudflare Quick Tunnel](#23-вариант-c--команды-для-ручной-установки-и-запуска-cloudflare-quick-tunnel)
+  - [3. Troubleshooting](#3-troubleshooting)
+
 # Cloudflare Quick Tunnel
 
 ## 1. Скачивание и подготовка

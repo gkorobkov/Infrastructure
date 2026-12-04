@@ -1,3 +1,7 @@
+# Table of contents
+
+- [HTTP Proxy HTTP Contract v1.0](#http-proxy-http-contract-v10)
+
 # HTTP Proxy HTTP Contract v1.0
 
 **Purpose:** universal forward HTTP proxy for individual requests from a trusted web UI. External API target is supplied by request, not configured in the daemon.
