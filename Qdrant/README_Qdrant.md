@@ -20,11 +20,19 @@ Qdrant is a vector database for RAG, semantic search and embedding-based lookup.
 
 ## 1. Download Infrastructure
 
-If Infrastructure is already downloaded, skip this step. Choose **only one** download method: [A — Git](#11-option-a--git) or [B — ZIP](#12-option-b--zip).
+If Infrastructure is already downloaded, reuse the existing copy and update it if needed using the method originally used. Choose **only one** method: [A — Git](#11-option-a--git) or [B — ZIP](#12-option-b--zip).
 
 ### 1.1. Option A — Git
 
-Run from the desired parent directory:
+**If the repository has already been cloned:** open Terminal (macOS/Linux) or PowerShell (Windows) in the root of your existing `Infrastructure` repository and run:
+
+```bash
+git pull --ff-only
+```
+
+If Git reports a conflict or local changes, preserve your changes and resolve the issue before continuing.
+
+**If you do not have the repository yet:** run the following from the desired parent directory:
 
 ```bash
 git clone https://github.com/gkorobkov/Infrastructure.git
@@ -34,6 +42,8 @@ cd Infrastructure
 ### 1.2. Option B — ZIP
 
 Open [Infrastructure](https://github.com/gkorobkov/Infrastructure), select Code → Download ZIP or [download the archive](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), extract it, and open Infrastructure-main in Finder or Explorer. Download the whole repository once.
+
+If you previously downloaded a ZIP and need an update, download the latest archive and extract it into a separate directory. Do not overwrite local settings or data. `git pull` does not apply to a ZIP copy.
 
 ## 2. Prepare Docker Desktop
 
