@@ -234,11 +234,11 @@ docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml
 3. В поле **Qdrant URL** укажите `http://host.docker.internal:6333`, в поле **API Key** ничего не вводите, если локальная аутентификация не настроена.
 4. Нажмите **Save**. Ожидается сообщение **Connection tested successfully**. Для повторного теста нажмите **Retry**, если кнопка отображается.
 
-Если подключение успешно, используйте эти credentials в workflow. Если нет — см. [подключение через общую Docker-сеть](../Qdrant/README_Qdrant_Setup_ru.md#412-вариант-2--подключение-через-общую-docker-сеть). Не меняйте привязку порта Qdrant на все сетевые интерфейсы.
+Если подключение успешно, используйте эти credentials в workflow. Если нет — см. [подключение через общую Docker-сеть](../Qdrant/README_Qdrant_Setup_ru.md#312-вариант-2--подключение-через-общую-docker-сеть). Не меняйте привязку порта Qdrant на все сетевые интерфейсы.
 
-Если вы используете облачный n8n, рекомендуемый вариант — [Qdrant Cloud](../Qdrant/README_Qdrant_Setup_ru.md#413-вариант-3--подключение-к-qdrant-cloud). В этом случае укажите Cluster Endpoint и Database API Key. Адрес host.docker.internal не указывает на ваш ноутбук из облачного n8n.
+Если вы используете облачный n8n, рекомендуемый вариант — [Qdrant Cloud](../Qdrant/README_Qdrant_Setup_ru.md#313-вариант-3--подключение-к-qdrant-cloud). В этом случае укажите Cluster Endpoint и Database API Key. Адрес host.docker.internal не указывает на ваш ноутбук из облачного n8n.
 
-[Подробная инструкция по подключению Qdrant к n8n](../Qdrant/README_Qdrant_Setup_ru.md#4-подключение-к-n8n).
+[Подробная инструкция по подключению Qdrant к n8n](../Qdrant/README_Qdrant_Setup_ru.md#3-подключение-к-n8n).
 
 ### 6.2. Туннели и Proxy
 
