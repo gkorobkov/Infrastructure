@@ -254,7 +254,7 @@ Persistent storage uses an explicit bind mount from `N8N_DATA_PATH=./.vlm_data` 
 
 If n8n runs in Docker Desktop on the same macOS or Windows computer as local Qdrant, first try `http://host.docker.internal:6333`. Verify that Qdrant is running by opening [its dashboard](http://localhost:6333/dashboard). In n8n, open or create Qdrant API credentials from the Qdrant Vector Store node, set **Qdrant URL** to that address and leave **API Key** empty if local authentication is disabled. Save and expect **Connection tested successfully**. If successful, no extra network configuration is needed.
 
-If the test fails, use a [shared Docker network](../Qdrant/README_Qdrant_Setup_ru.md#42-подключение-через-общую-docker-сеть) and `http://qdrant_cntr:6333`. Use `http://localhost:6333` when n8n runs directly on the same host outside Docker. For cloud n8n, use Qdrant Cloud's endpoint and database API key instead. See the [complete connection instructions](../Qdrant/README_Qdrant_Setup_ru.md#4-подключение-к-n8n).
+If the test fails, use a [shared Docker network](../Qdrant/README_Qdrant_Setup_ru.md#412-вариант-2--подключение-через-общую-docker-сеть) and `http://qdrant_cntr:6333`. Use `http://localhost:6333` when n8n runs directly on the same host outside Docker. For cloud n8n, use Qdrant Cloud's endpoint and database API key instead. See the [complete connection instructions](../Qdrant/README_Qdrant_Setup_ru.md#4-подключение-к-n8n).
 
 ## 10. Troubleshooting
 
