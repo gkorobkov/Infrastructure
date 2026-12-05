@@ -116,6 +116,10 @@ cd Infrastructure
 4. В левой панели выберите **Images** → **Local**. Найдите скачанный образ `qdrant/qdrant:latest` и нажмите **Run** (кнопка запуска рядом с образом). Если образ уже скачан, начните с этого шага.
 5. В окне **Run a new container** раскройте **Optional settings** и заполните параметры ниже.
 
+   <img src="assets/qdrant-run-new-container.webp" alt="Docker Desktop — Run a new container для qdrant/qdrant:latest, пустые поля Optional settings" width="510">
+
+   *Иллюстрация интерфейса Docker Desktop для Qdrant (сгенерированное изображение, не фактический скриншот). Внешний вид может отличаться в зависимости от версии Docker Desktop.*
+
 
 | Поле | Значение |
 |---|---|
