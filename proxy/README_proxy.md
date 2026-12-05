@@ -1,30 +1,31 @@
 # Table of contents
 
-- [Universal HTTP Proxy](#universal-http-proxy)
-  - [1. Download Infrastructure](#1-download-infrastructure)
-    - [1.1. Option A — Git](#11-option-a--git)
-    - [1.2. Option B — ZIP](#12-option-b--zip)
-  - [2. Install and start Proxy](#2-install-and-start-proxy)
-    - [2.1. Option A — Finder/Explorer preparation and browser verification (no graphical installer)](#21-option-a--finderexplorer-preparation-and-browser-verification-no-graphical-installer)
-    - [2.2. Option B — Proxy installation and start files](#22-option-b--proxy-installation-and-start-files)
-    - [2.3. Option C — Manual installation and commands to start Proxy](#23-option-c--manual-installation-and-commands-to-start-proxy)
-  - [3. How it works](#3-how-it-works)
-  - [4. API contract](#4-api-contract)
-  - [5. Security boundaries](#5-security-boundaries)
-  - [6. Troubleshooting — problems and limitations](#6-troubleshooting--problems-and-limitations)
-    - [6.1. Diagnostic logs](#61-diagnostic-logs)
+- [1. Download Infrastructure](#1-download-infrastructure)
+  - [1.1. Option A — Git](#11-option-a--git)
+  - [1.2. Option B — ZIP](#12-option-b--zip)
+- [2. Install and start Proxy](#2-install-and-start-proxy)
+  - [2.1. Option A — Finder/Explorer preparation and browser verification (no graphical installer)](#21-option-a--finderexplorer-preparation-and-browser-verification-no-graphical-installer)
+  - [2.2. Option B — Proxy installation and start files](#22-option-b--proxy-installation-and-start-files)
+  - [2.3. Option C — Manual installation and commands to start Proxy](#23-option-c--manual-installation-and-commands-to-start-proxy)
+- [3. How it works](#3-how-it-works)
+- [4. API contract](#4-api-contract)
+- [5. Security boundaries](#5-security-boundaries)
+- [6. Troubleshooting — problems and limitations](#6-troubleshooting--problems-and-limitations)
+  - [6.1. Diagnostic logs](#61-diagnostic-logs)
 
-# Universal HTTP Proxy
+<a name="universal-http-proxy"></a>
+
+**Universal HTTP Proxy**
 
 [Russian setup guide](README_proxy_Setup_ru.md)
 
 Small provider- and client-neutral HTTP relay for browser requests to public external HTTP(S) APIs without direct CORS support. No Docker, YAML, API registration, user account or HTTPS certificate required.
 
-## 1. Download Infrastructure
+# 1. Download Infrastructure
 
 If Infrastructure is already downloaded, reuse the existing copy and update it if needed using the method originally used. Choose **only one** method: [A — Git](#11-option-a--git) or [B — ZIP](#12-option-b--zip).
 
-### 1.1. Option A — Git
+## 1.1. Option A — Git
 
 **If the repository has already been cloned:** open Terminal (macOS/Linux) or PowerShell (Windows) in the root of your existing `Infrastructure` repository and run:
 
@@ -41,21 +42,21 @@ git clone https://github.com/gkorobkov/Infrastructure.git
 cd Infrastructure
 ```
 
-### 1.2. Option B — ZIP
+## 1.2. Option B — ZIP
 
 Open [Infrastructure](https://github.com/gkorobkov/Infrastructure), select Code → Download ZIP or [download the archive](https://github.com/gkorobkov/Infrastructure/archive/refs/heads/main.zip), extract it, and open Infrastructure-main in Finder or Explorer. Download the whole repository once.
 
 If you previously downloaded a ZIP and need an update, download the latest archive and extract it into a separate directory. Do not overwrite local settings or data. `git pull` does not apply to a ZIP copy.
 
-## 2. Install and start Proxy
+# 2. Install and start Proxy
 
 Proxy has no graphical installer or start interface. [Option A](#21-option-a--finderexplorer-preparation-and-browser-verification-no-graphical-installer) describes graphical preparation and verification only. **Choose exactly one actual installation method: [B — launch file](#22-option-b--proxy-installation-and-start-files) or [C — manual installation and commands](#23-option-c--manual-installation-and-commands-to-start-proxy). Do not run both.**
 
-### 2.1. Option A — Finder/Explorer preparation and browser verification (no graphical installer)
+## 2.1. Option A — Finder/Explorer preparation and browser verification (no graphical installer)
 
 There is no standalone graphical installer or launch UI. Open the downloaded repository using Finder or Explorer. For a fresh installation choose B or C. Use the browser health endpoint to verify the proxy. Use your trusted browser UI only after the proxy starts.
 
-### 2.2. Option B — Proxy installation and start files
+## 2.2. Option B — Proxy installation and start files
 
 For an interactive origin prompt, double-click `proxy-interactive-start-mac.command` (Finder) or `proxy-interactive-start-win.cmd` (Explorer). Enter an explicitly approved origin or leave it empty for loopback origins only.
 
@@ -87,7 +88,7 @@ The name describes a general HTTP relay. The supplied launcher can run on a lapt
 
 The port falls back to the next available port in a short range if 8080 is occupied. Stop with Ctrl+C. Do not close the terminal while using the proxy.
 
-### 2.3. Option C — Manual installation and commands to start Proxy
+## 2.3. Option C — Manual installation and commands to start Proxy
 
 If you prefer not to use the launch files, download the supported Node.js LTS (22+) from https://nodejs.org/en/download, install the macOS .pkg or Windows .msi for your architecture, then open a fresh terminal. From the repository root:
 
@@ -99,7 +100,7 @@ node src/proxy-cli.js --allow-origin https://client.example
 
 Expect Node.js 22+ and the local proxy URL. No npm install is required. Use only a trusted explicitly selected origin, or omit the option for loopback browser origins only. Open the reported URL's /health in a browser to verify startup. Stop with Ctrl+C.
 
-## 3. How it works
+# 3. How it works
 
 - Any trusted browser client chooses **per request** whether to use the proxy.
 - With Proxy OFF, the browser accesses the original URL unchanged.
@@ -128,7 +129,7 @@ For a curl smoke test to an external public endpoint after starting with `--allo
 curl -i 'http://localhost:8080/proxy' -H 'Origin: https://client.example' -H 'X-Proxy-Target-URL: https://example.com/'
 ```
 
-## 4. API contract
+# 4. API contract
 
 `GET /health` returns `{"status":"ok","service":"universal-http-proxy","version":"1.0.0"}`.
 
@@ -138,7 +139,7 @@ Proxy-generated errors use `{"error":{"code":"...","message":"...","requestId":"
 
 SSE (text/event-stream), JSON, multipart/form-data, binary downloads, headers and query parameters are supported. Cookies and browser credentials are deliberately unsupported. For SSE use Fetch streams instead of EventSource, because the target URL must be supplied as a header.
 
-## 5. Security boundaries
+# 5. Security boundaries
 
 - Listener binds to `127.0.0.1` only.
 - Strict Host and Origin allowlists.
@@ -151,7 +152,7 @@ SSE (text/event-stream), JSON, multipart/form-data, binary downloads, headers an
 
 **Privacy:** browser JavaScript still knows any API key entered in the browser UI. A proxy does not make a client-side secret confidential from the originating website.
 
-## 6. Troubleshooting — problems and limitations
+# 6. Troubleshooting — problems and limitations
 
 - **Browser reports CORS / Browser network-access:** check DevTools Network. Modern browsers may ask you to allow a public HTTPS site access to `localhost`. Grant access only to trusted websites. HTTP localhost works in many browsers but is not universally guaranteed.
 - **Proxy not reachable:** check the console, active port and `/health`. If the port changed, update the proxy URL in your client application.
@@ -166,7 +167,7 @@ HTTPS for localhost is not part of this version. Docker is not required or inclu
 
 Launcher verification: `npm test` covers the Windows entry point on Windows and offline Unix installation fixtures on Unix. From Git Bash on Windows, run `sh proxy/test/proxy-launcher-test.sh` from the repository root. Fixtures cover Apple Silicon/Intel archive selection, paths with spaces, refusal/EOF without downloads, Enter acceptance, runtime reuse and corrupt checksums. CI includes native `macos-15` (Apple Silicon) and `macos-15-intel` jobs, including actual runtime downloads and executable smoke checks. A configured CI job is not evidence of a completed run; Finder and OS security dialogs also require manual Mac verification.
 
-### 6.1. Diagnostic logs
+## 6.1. Diagnostic logs
 
 Launchers save logs to `proxy/logs/proxy.log` and print the absolute path. Direct CLI runs use `logs/proxy.log` relative to the working directory; override with `PROXY_LOG_PATH`. Events also appear in the console. On startup a file larger than 5 MiB moves to `.log.1`; one previous file is retained. Logs can grow during a long session.
 
