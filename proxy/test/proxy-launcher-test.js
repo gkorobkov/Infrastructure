@@ -39,3 +39,27 @@ test('Windows CMD starts the helper independently and forwards arguments from pa
     catch (error) { if (error.code !== 'EBUSY') throw error; } // Windows console hosts may briefly retain their working directory.
   }
 });
+
+test('macOS interactive launcher forwards only the explicitly selected origin', {skip: process.platform === 'win32'}, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'proxy mac launcher '));
+  try {
+    copyFileSync(join(root, 'proxy-interactive-start-mac.command'), join(dir, 'proxy-interactive-start-mac.command'));
+    writeFileSync(join(dir, 'proxy-start-mac.command'), '#!/bin/sh\nprintf "ARG:%s\\n" "$@"\n');
+    writeFileSync(join(dir, 'proxy-start-unix.sh'), '');
+    const fs = spawnSync('mkdir', [join(dir, 'src')]);
+    assert.equal(fs.status, 0);
+    writeFileSync(join(dir, 'src/proxy-cli.js'), '');
+    const run = input => spawnSync('/bin/sh', [join(dir, 'proxy-interactive-start-mac.command')], {cwd:tmpdir(), input, encoding:'utf8', timeout:5000});
+    const selected = run('https://client.example\n');
+    assert.equal(selected.status, 0, selected.stderr);
+    assert.match(selected.stdout, /ARG:--allow-origin\nARG:https:\/\/client\.example/);
+    const empty = run('\n');
+    assert.equal(empty.status, 0, empty.stderr);
+    assert.doesNotMatch(empty.stdout, /ARG:--allow-origin/);
+    assert.notEqual(run('').status, 0);
+    rmSync(join(dir, 'src/proxy-cli.js'));
+    assert.notEqual(run('\n').status, 0);
+  } finally {
+    rmSync(dir, {recursive:true, force:true});
+  }
+});

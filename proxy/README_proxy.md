@@ -61,6 +61,14 @@ For an interactive origin prompt, double-click `proxy-interactive-start-mac.comm
 
 **macOS (Apple Silicon and Intel):** download/clone the complete repository and double-click `proxy/proxy-start-mac.command`. If executable permissions were lost when downloading a ZIP, run `sh proxy/proxy-start-mac.command` in Terminal from the repository root. No Homebrew or administrator password is needed. Automatic installation of Node.js 24 requires macOS 13.5+, as specified in [Node.js platform requirements](https://github.com/nodejs/node/blob/v24.22.3/BUILDING.md#platform-list). Older systems need a compatible preinstalled Node.js 22+ or an OS update.
 
+**macOS Gatekeeper / Finder troubleshooting:** if macOS cannot verify the downloaded launcher, dismiss the warning. Only after verifying the repository source and script contents, use Apple menu → System Settings → Privacy & Security → Open Anyway, if available, and confirm the exception for that file. See [Apple's instructions](https://support.apple.com/en-us/102445). Alternatively, from the repository root, run the reviewed interactive script explicitly using the system shell:
+
+```bash
+/bin/sh proxy/proxy-interactive-start-mac.command
+```
+
+This does not require the executable bit. If the ZIP extraction lost that bit, restore it using `chmod +x proxy/proxy-interactive-start-mac.command`. Do not disable Gatekeeper, recursively remove quarantine attributes or run the proxy with sudo. Do not run files reported as malicious or damaged; contact your administrator if managed-device policy prevents execution.
+
 **Windows:** double-click `proxy/proxy-start-win.cmd`. It opens the PowerShell helper in a separate console window and returns immediately to the caller, so a project launcher can continue starting other services. Options are forwarded. The proxy console remains open after the helper exits so diagnostics stay visible; close it when finished.
 
 **Linux:** run `sh proxy/proxy-start-unix.sh`.
