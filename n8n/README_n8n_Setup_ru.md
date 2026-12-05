@@ -238,7 +238,7 @@ docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml
 
 Если вы используете облачный n8n, рекомендуемый вариант — [Qdrant Cloud](../Qdrant/README_Qdrant_Setup_ru.md#313-вариант-3--подключение-к-qdrant-cloud). В этом случае укажите Cluster Endpoint и Database API Key. Адрес host.docker.internal не указывает на ваш ноутбук из облачного n8n.
 
-[Подробная инструкция по подключению Qdrant к n8n](../Qdrant/README_Qdrant_Setup_ru.md#3-подключение-к-n8n).
+[Подробная инструкция по подключению Qdrant к n8n](../Qdrant/README_Qdrant_Setup_ru.md#3-необязательный-шаг--подключение-к-n8n).
 
 ### 6.2. Туннели и Proxy
 
