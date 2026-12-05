@@ -116,9 +116,6 @@ cd Infrastructure
 4. В левой панели выберите **Images** → **Local**. Найдите скачанный образ `qdrant/qdrant:latest` и нажмите **Run** (кнопка запуска рядом с образом). Если образ уже скачан, начните с этого шага.
 5. В окне **Run a new container** раскройте **Optional settings** и заполните параметры ниже.
 
-   <img src="assets/docker-run-optional-settings.webp" alt="Docker Desktop — окно Run a new container с раскрытым разделом Optional settings" width="510">
-
-   *Пример интерфейса из [документации Docker](https://github.com/docker/docs/blob/f8d4abc333036d7d71928bab49a417876d348966/content/guides/databases.md#run-a-local-containerized-database). На скриншоте показан образ MySQL: используйте только расположение полей Container name, Ports и Volumes. Значения для Qdrant берите из таблицы ниже, переменные MySQL вводить не нужно.*
 
 | Поле | Значение |
 |---|---|
