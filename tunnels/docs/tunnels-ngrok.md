@@ -28,7 +28,7 @@
 
 **Дополнительные параметры файла запуска Windows**
 
-Создайте аккаунт и получите [authtoken](https://dashboard.ngrok.com/get-started/your-authtoken). API key предназначен для API управления аккаунтом и не заменяет authtoken клиента. Установите ngrok через предложение winget или [официальный Windows архив](https://ngrok.com/downloads/windows), распакованный в пользовательский каталог PATH.
+Создайте аккаунт и получите [authtoken](https://dashboard.ngrok.com/get-started/your-authtoken). API key предназначен для API управления аккаунтом и не заменяет authtoken клиента. Установите ngrok через предложение winget или [официальный Windows архив](https://ngrok.com/download/windows), распакованный в пользовательский каталог PATH.
 
 ```powershell
 .\tunnels\tunnels-start-ngrok.ps1 -Port 5678 -WebhookPath /webhook/my-agent

@@ -116,9 +116,9 @@ cd Infrastructure
 4. В левой панели выберите **Images** → **Local**. Найдите скачанный образ `qdrant/qdrant:latest` и нажмите **Run** (кнопка запуска рядом с образом). Если образ уже скачан, начните с этого шага.
 5. В окне **Run a new container** раскройте **Optional settings** и заполните параметры ниже.
 
-   <img src="https://docs.docker.com/guides/images/databases-1.webp" alt="Docker Desktop — окно Run a new container с раскрытым разделом Optional settings" width="510">
+   <img src="assets/docker-run-optional-settings.webp" alt="Docker Desktop — окно Run a new container с раскрытым разделом Optional settings" width="510">
 
-   *Пример интерфейса из [документации Docker](https://docs.docker.com/guides/databases/#run-a-local-containerized-database). На скриншоте показан образ MySQL: используйте только расположение полей Container name, Ports и Volumes. Значения для Qdrant берите из таблицы ниже, переменные MySQL вводить не нужно.*
+   *Пример интерфейса из [документации Docker](https://github.com/docker/docs/blob/f8d4abc333036d7d71928bab49a417876d348966/content/guides/databases.md#run-a-local-containerized-database). На скриншоте показан образ MySQL: используйте только расположение полей Container name, Ports и Volumes. Значения для Qdrant берите из таблицы ниже, переменные MySQL вводить не нужно.*
 
 | Поле | Значение |
 |---|---|
@@ -141,7 +141,7 @@ cd Infrastructure
 
    Откройте раздел **Collections** в Qdrant Dashboard.
 
-   ![Qdrant Dashboard — пример списка коллекций](https://raw.githubusercontent.com/qdrant/landing_page/45a4a3b30e486b9f5762e2153fa0bd8652e88b2b/qdrant-landing/static/courses/day0/select-collection.png)
+   ![Qdrant Dashboard — пример списка коллекций](assets/qdrant-select-collection.png)
 
    *Пример из [официального курса Qdrant](https://qdrant.tech/course/essentials/day-0/qdrant-cloud/#inside-a-collection). На скриншоте уже есть учебная коллекция star_charts; сразу после новой установки список будет пустым. Создавать эту коллекцию для проверки не требуется. Вид интерфейса зависит от версии Qdrant.*
 
@@ -257,7 +257,7 @@ QDRANT_API_KEY=
 4. Укажите имя `ai-agents-lab`, доступного провайдера и регион.
 5. Нажмите **Create Free Cluster** и дождитесь готовности кластера.
 
-   ![Qdrant Cloud Console — форма Create a Free Cluster](https://raw.githubusercontent.com/qdrant/landing_page/45a4a3b30e486b9f5762e2153fa0bd8652e88b2b/qdrant-landing/static/docs/gettingstarted/gui-quickstart/create-cluster.png)
+   ![Qdrant Cloud Console — форма Create a Free Cluster](assets/qdrant-create-cluster.png)
 
    *Источник: [официальный курс Qdrant](https://qdrant.tech/course/essentials/day-0/qdrant-cloud/#create-your-cluster). Выбирайте форму Create a Free Cluster, а не Create a Dedicated Cluster. Доступные регионы и параметры бесплатного тарифа могут отличаться от показанных на скриншоте.*
 

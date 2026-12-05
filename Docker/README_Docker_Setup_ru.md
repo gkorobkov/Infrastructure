@@ -174,6 +174,6 @@ docker run --rm hello-world
 - [Qdrant — установка и настройка](../Qdrant/README_Qdrant_Setup_ru.md).
 - [Universal HTTP Proxy](../proxy/README_proxy_Setup_ru.md) — независимый инструмент, Docker не требуется.
 
-Для учебного использования проверьте [условия лицензирования Docker Desktop](https://docs.docker.com/subscription/desktop-license/). Не удаляйте данные контейнеров при обычном перезапуске.
+Для учебного использования проверьте [условия лицензирования Docker Desktop](https://docs.docker.com/subscription-billing/desktop-license/). Не удаляйте данные контейнеров при обычном перезапуске.
 
 [К оглавлению Infrastructure](../README_ru.md)
