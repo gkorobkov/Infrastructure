@@ -54,6 +54,7 @@ function Select-TunnelMenu {
 }
 
 try {
+    . (Join-Path $PSScriptRoot 'tunnels-common.ps1')
     if ([Console]::IsInputRedirected -or [Console]::IsOutputRedirected) {
         throw 'Для интерактивного меню нужна обычная консоль Windows. Используйте tunnels-select-start-win.cmd как альтернативу.'
     }
@@ -76,6 +77,14 @@ try {
         }
 
         $provider = $providers[$choice]
+        $targetInput = Read-Host 'Локальный HTTP URL или порт [http://localhost:18743/]'
+        if ([string]::IsNullOrWhiteSpace($targetInput)) { $targetInput = 'http://localhost:18743/' }
+        try { $target = Resolve-TunnelTarget $targetInput } catch {
+            Write-Host $_.Exception.Message -ForegroundColor Yellow
+            continue
+        }
+        $origin = Get-TunnelOrigin $target.LocalHost $target.Port
+
         $scriptPath = Join-Path $PSScriptRoot $provider.File
         if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) {
             throw ('Не найден файл: ' + $scriptPath)
@@ -85,7 +94,7 @@ try {
             'Да, запустить туннель',
             'Нет, вернуться к выбору'
         ) -DefaultIndex 1 -Message @(
-            'Локальный сервер: http://127.0.0.1:5678',
+            "Локальный сервер: $origin$($target.WebhookPath)",
             'Публичный URL будет доступен внешним клиентам.',
             'Убедитесь, что приложение защищено и не содержит открытых секретов.'
         )
@@ -98,7 +107,7 @@ try {
         Write-Host ''
         # Delegate all provider checks, installation consent and cleanup to the
         # original launcher. Do not pass InstallIfMissing or SkipPublicCheck.
-        & $scriptPath
+        & $scriptPath @target
         if (-not $?) { exit 1 }
         exit 0
     }

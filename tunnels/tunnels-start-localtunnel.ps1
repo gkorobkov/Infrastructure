@@ -11,12 +11,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tunnels-start-localtun
 #>
 [CmdletBinding()]
 param(
-    [ValidateRange(1, 65535)][int]$Port = 5678,
-    [string]$WebhookPath = '/webhook/my-agent',
-    [string]$LocalHost = '127.0.0.1',
+    [ValidateRange(1, 65535)][int]$Port = 18743,
+    [string]$WebhookPath = '/',
+    [string]$LocalHost = 'localhost',
     [switch]$InstallIfMissing,
     [switch]$SkipPublicCheck,
     [switch]$VerboseOutput,
+    [string]$Url,
     [string]$HealthPath = '/',
     [ValidateRange(1, 600)][int]$StartupTimeoutSeconds = 90
 )
@@ -24,6 +25,15 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 try {
     . (Join-Path $PSScriptRoot 'tunnels-common.ps1')
+    if ($PSBoundParameters.ContainsKey('Url')) {
+        foreach ($name in @('Port', 'LocalHost', 'WebhookPath')) {
+            if ($PSBoundParameters.ContainsKey($name)) { throw '-Url cannot be combined with -Port, -LocalHost or -WebhookPath.' }
+        }
+        $target = Resolve-TunnelTarget $Url
+        $Port = $target.Port
+        $LocalHost = $target.LocalHost
+        $WebhookPath = $target.WebhookPath
+    }
     $sessionParameters = @{
         Provider = 'localtunnel'; Port = $Port; WebhookPath = $WebhookPath; LocalHost = $LocalHost
         InstallIfMissing = $InstallIfMissing; SkipPublicCheck = $SkipPublicCheck

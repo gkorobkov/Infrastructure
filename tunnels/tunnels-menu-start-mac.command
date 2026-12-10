@@ -78,17 +78,29 @@ while :; do
         'localtunnel — Node.js / npx' 'Выход' || exit 0
     provider=$selected
     [[ $provider -ne 3 ]] || exit 0
-    printf '\nПорт локального HTTP-сервера [5678]: '
-    IFS= read -r port || exit 0
-    port=${port:-5678}
-    if ! [[ $port =~ ^[0-9]{1,5}$ ]] || (( 10#$port < 1 || 10#$port > 65535 )); then
-        printf 'Некорректный порт. Нажмите Enter для возврата.'
+    printf '\nЛокальный HTTP URL или порт [http://localhost:18743/]: '
+    IFS= read -r input || exit 0
+    input=${input:-http://localhost:18743/}
+    if [[ $input =~ ^[0-9]{1,5}$ ]]; then input="http://localhost:$input/"; fi
+    pattern='^http://(localhost|127\.0\.0\.1|\[::1\])(:([0-9]{1,5}))?(/.*)?$'
+    if ! [[ $input =~ $pattern ]]; then
+        printf 'Некорректный URL. Нажмите Enter для возврата.'
+        IFS= read -r unused || exit 0
+        continue
+    fi
+    host=${BASH_REMATCH[1]}
+    port=${BASH_REMATCH[3]:-80}
+    webhook_path=${BASH_REMATCH[4]:-/}
+    if (( 10#$port < 1 || 10#$port > 65535 )) || [[ $webhook_path == //* || $webhook_path == *[[:space:][:cntrl:]]* || $webhook_path == *'#'* || $webhook_path == *\\* || $webhook_path =~ %0[aAdD] ]]; then
+        printf 'Некорректный порт или путь. Нажмите Enter для возврата.'
         IFS= read -r unused || exit 0
         continue
     fi
     port=$((10#$port))
-    target="http://127.0.0.1:$port"
-    menu "Публичный доступ ко всему HTTP-серверу $target. Убедитесь, что приложение защищено." 1 \
+    target="http://$host:$port"
+    local_host="$host"
+    [[ $host != '[::1]' ]] || local_host='::1'
+    menu "Публичный доступ ко всему HTTP-серверу $target (путь: $webhook_path). Убедитесь, что приложение защищено." 1 \
         'Да, запустить туннель' 'Нет, вернуться к выбору' || continue
     [[ $selected -eq 0 ]] && break
 done
@@ -98,7 +110,7 @@ printf '\nПроверка локального сервера: %s\n' "$target"
 status=$(curl --noproxy '*' -sS -I --connect-timeout 2 --max-time 5 -o /dev/null -w '%{http_code}' "$target/") || fail 'Локальный сервер недоступен. Запустите приложение.'
 [[ $status != 000 ]] || fail 'Локальный сервер недоступен.'
 printf 'Получен HTTP %s. Это не проверка webhook.\n' "$status"
-printf 'Публичный адрес появится в выводе клиента. Для остановки — Ctrl+C.\n\n'
+printf 'Публичный адрес появится в выводе клиента; добавьте путь $webhook_path. Для остановки — Ctrl+C.\n\n'
 
 # Run foreground clients directly. Never kill unrelated processes or write tokens to disk.
 case "$provider" in
@@ -126,6 +138,6 @@ case "$provider" in
         printf 'Разрешить npx загрузить и запустить пакет localtunnel из npm? [y/N]: '
         IFS= read -r answer || exit 1
         case "$answer" in y|Y|yes|YES) ;; *) fail 'Запуск отменён.' ;; esac
-        exec npx --yes --registry=https://registry.npmjs.org --package=localtunnel -- lt --port "$port" --local-host 127.0.0.1
+        exec npx --yes --registry=https://registry.npmjs.org --package=localtunnel -- lt --port "$port" --local-host "$local_host"
         ;;
 esac

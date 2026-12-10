@@ -9,6 +9,7 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 try {
+    . (Join-Path $PSScriptRoot 'tunnels-common.ps1')
     $providers = @{
         '1' = @{ Name = 'Cloudflare Quick Tunnel'; File = 'tunnels-start-cloudflare.ps1' }
         '2' = @{ Name = 'ngrok'; File = 'tunnels-start-ngrok.ps1' }
@@ -28,14 +29,22 @@ try {
             continue
         }
         $provider = $providers[$choice]
+        $targetInput = Read-Host 'Локальный HTTP URL или порт [http://localhost:18743/]'
+        if ([string]::IsNullOrWhiteSpace($targetInput)) { $targetInput = 'http://localhost:18743/' }
+        try { $target = Resolve-TunnelTarget $targetInput } catch {
+            Write-Host $_.Exception.Message -ForegroundColor Yellow
+            continue
+        }
+        $origin = Get-TunnelOrigin $target.LocalHost $target.Port
+
         Write-Host ('Провайдер: ' + $provider.Name)
-        Write-Host 'Туннель открывает публичный доступ ко всему локальному HTTP-серверу на 127.0.0.1:5678.' -ForegroundColor Yellow
+        Write-Host "Туннель открывает публичный доступ ко всему локальному HTTP-серверу $origin. Путь: $($target.WebhookPath)" -ForegroundColor Yellow
         Write-Host 'Сначала запустите и защитите локальное приложение.'
         $confirm = Read-Host 'Запустить? [y/N] (Enter — нет)'
         if ($confirm -notmatch '^(y|yes)$') { continue }
         $path = Join-Path $PSScriptRoot $provider.File
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw ('Не найден файл: ' + $path) }
-        & $path
+        & $path @target
         if (-not $?) { exit 1 }
         exit 0
     }
