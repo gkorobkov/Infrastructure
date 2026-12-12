@@ -12,12 +12,33 @@ exit /b %RC%
 # POWERSHELL_PAYLOAD
 # Windows PowerShell 5.1+; diagnostics only except the hello-world smoke test.
 $ErrorActionPreference = 'Stop'
-$report = Join-Path ([IO.Path]::GetTempPath()) ('docker-check-win-' + [guid]::NewGuid().ToString('N') + '.log')
+# Reserve a unique report next to this CMD, before any system queries.
+$reportName = 'report_' + (Get-Date -Format 'yyyy-MM-dd_HH-mm-ss-fff') + '_win_' + $PID + '.log'
+$scriptDir = [IO.Path]::GetDirectoryName($env:DOCKER_CHECK_SCRIPT)
+$report = Join-Path $scriptDir $reportName
+try {
+    $stream = [IO.File]::Open($report,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read)
+    $stream.Dispose()
+} catch {
+    Write-Host 'WARN: Не удалось создать отчет рядом со скриптом. Используется временная папка Windows.' -ForegroundColor Yellow
+    $report = Join-Path ([IO.Path]::GetTempPath()) $reportName
+    try {
+        $stream = [IO.File]::Open($report,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read)
+        $stream.Dispose()
+    } catch {
+        Write-Host 'FAIL: Не удалось создать файл отчета. Проверьте права на запись и свободное место.' -ForegroundColor Red
+        exit 1
+    }
+}
+Write-Host "Отчет диагностики: $report" -ForegroundColor Cyan
+Write-Host 'Отчет уже создан и пополняется во время проверки.'
+Write-Host 'Если проверка зависла, откройте этот файл и отправьте преподавателю после проверки на чувствительные данные.'
+Write-Host ''
 $script:logOK = $true
 function Detail {
     param([string]$Text)
     if ($script:logOK) {
-        try { Add-Content -LiteralPath $report -Value $Text -Encoding UTF8 }
+        try { Add-Content -LiteralPath $report -Value ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $Text) -Encoding UTF8 }
         catch { $script:logOK=$false; Write-Host 'WARN: Cannot write diagnostic report.' -ForegroundColor Yellow }
     }
 }
@@ -50,6 +71,8 @@ function Failure {
     }
 }
 Detail '=== Docker Desktop diagnostics (Windows) ==='
+Detail ('Report: ' + $report)
+Detail 'START: System and virtualization'
 $results = [ordered]@{}
 $wslFeaturesDisabled = $false
 $hypervisorActive = $false
@@ -65,7 +88,7 @@ function Quote-NativeArgument {
 }
 function Run-Native {
     param([string]$Title, [string]$Exe, [string[]]$Arguments, [int]$Timeout = 30)
-    Detail ("--- " + $Title + " ---")
+    Detail ("START: " + $Title + " (timeout " + $Timeout + "s)")
     $script:lastOutput = ''
     $proc = $null
     $started = $false
@@ -95,7 +118,9 @@ function Run-Native {
                 return $false
             }
             if ($clock.Elapsed.TotalSeconds -ge $nextNotice) {
-                Write-Host ("[WAIT] {0} ({1}/{2}s)" -f $Title,[int]$clock.Elapsed.TotalSeconds,$Timeout) -ForegroundColor Cyan
+                $notice = "[WAIT] {0} ({1}/{2}s)" -f $Title,[int]$clock.Elapsed.TotalSeconds,$Timeout
+                Detail $notice
+                Write-Host $notice -ForegroundColor Cyan
                 $nextNotice += 10
             }
         }
@@ -127,6 +152,7 @@ function Record {
 function Note-Cim {
     param([string]$Class, [string[]]$Properties)
     try {
+        Detail ("START: " + $Class)
         $items = @(Get-CimInstance -ClassName $Class -OperationTimeoutSec 10 | Select-Object -Property $Properties)
         Detail ("--- " + $Class + " ---")
         Detail ($items | Format-List | Out-String)
@@ -277,6 +303,7 @@ try {
         Row WARN 'Virtualization' 'Not confirmed. Check Task Manager > CPU > Virtualization (README 5.3).'
     }
     try {
+        Detail "START: Windows optional features"
         $features = @(Get-CimInstance Win32_OptionalFeature -Filter "Name='VirtualMachinePlatform' OR Name='Microsoft-Windows-Subsystem-Linux'" -OperationTimeoutSec 10 | Select-Object Name,InstallState)
         Detail ($features | Format-Table -AutoSize | Out-String)
         foreach ($name in @('VirtualMachinePlatform','Microsoft-Windows-Subsystem-Linux')) {
@@ -383,6 +410,7 @@ finally {
     else { Row FAIL 'RESULT' "$passed/6 core checks passed. Follow failed steps; README section 5." }
     if ($code -ne 0) { try { Show-Recovery } catch { Detail "Recovery output error: $_"; Guide 'Откройте раздел Troubleshooting инструкции Docker и приложите отчет.' } }
     else { Guide 'Docker готов. Можно переходить к установке n8n или Qdrant.' }
-    if ($script:logOK) { Write-Host "Detailed report: $report"; Guide 'Если исправление не помогло, отправьте преподавателю отчет после проверки на чувствительные данные.' }
+    Detail ('END: diagnostic exit code ' + $code)
+    if ($script:logOK) { Write-Host "Отчет диагностики: $report"; Guide 'Если исправление не помогло, отправьте преподавателю отчет после проверки на чувствительные данные.' }
 }
 exit $code

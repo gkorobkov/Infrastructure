@@ -3,11 +3,24 @@
 export PATH="/Applications/Docker.app/Contents/Resources/bin:$HOME/Applications/Docker.app/Contents/Resources/bin:$HOME/.docker/bin:$PATH"
 umask 077
 [ -n "$TMPDIR" ] || TMPDIR=/tmp
-work=$(mktemp -d "$TMPDIR/docker-check-mac.XXXXXX") || exit 1
-report="$work/docker-check.log"
-trap 'rm -f "$work/out" "$work/timed"' 0
-say() { printf '%s\n' "$*" | tee -a "$report"; }
-detail() { printf '%s\n' "$*" >>"$report"; }
+script_dir=$(CDPATH= cd -P "$(dirname "$0")" && pwd -P) || { printf '%s\n' 'FAIL: Не удалось определить папку скрипта.' >&2; exit 1; }
+report_name="report_$(date '+%Y-%m-%d_%H-%M-%S')_mac_$.log"
+work=$(mktemp -d "$TMPDIR/docker-check-mac.XXXXXX") || { printf '%s\n' 'FAIL: Не удалось создать временную папку диагностики.' >&2; exit 1; }
+trap 'rm -f "$work/out" "$work/timed"; rmdir "$work" 2>/dev/null || :' 0
+report="$script_dir/$report_name"
+if ! (set -C; : >"$report") 2>/dev/null; then
+  printf '%s\n' 'WARN: Не удалось создать отчет рядом со скриптом. Используется временная папка macOS.'
+  report="$work/$report_name"
+  if ! (set -C; : >"$report") 2>/dev/null; then
+    printf '%s\n' 'FAIL: Не удалось создать файл отчета. Проверьте права на запись и свободное место.' >&2
+    exit 1
+  fi
+fi
+printf '%s\n' "Отчет диагностики: $report" 'Отчет уже создан и пополняется во время проверки.' 'Если проверка зависла, откройте этот файл и отправьте преподавателю после проверки на чувствительные данные.' ''
+detail() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >>"$report"; }
+say() { printf '%s\n' "$*"; detail "$*"; }
+detail "Report: $report"
+detail 'START: System and virtualization'
 row() { say "$(printf '[%-4s] %-22s %s' "$1" "$2" "$3")"; }
 brief() { printf '%s\n' "$last" | awk 'NF { print substr($0,1,150); exit }'; }
 failure() {
@@ -22,7 +35,7 @@ failure() {
 }
 run() {
   title=$1; limit=$2; shift 2
-  detail "--- $title ---"
+  detail "START: $title (timeout ${limit}s)"
   rm -f "$work/timed"
   "$@" >"$work/out" 2>&1 & child=$!
   ( sleep "$limit"; if kill -0 "$child" 2>/dev/null; then
@@ -156,7 +169,8 @@ if [ "$rc" -ne 0 ]; then
 else
   say "Docker готов. Можно переходить к установке n8n или Qdrant."
 fi
-say "Detailed report: $report"
+detail "END: diagnostic exit code $rc"
+say "Отчет диагностики: $report"
 say "Если исправление не помогло, отправьте преподавателю отчет после проверки на чувствительные данные."
 if [ -t 0 ]; then printf 'Press Enter to close: '; read -r answer || :; fi
 exit "$rc"
