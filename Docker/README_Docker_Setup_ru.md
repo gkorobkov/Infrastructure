@@ -12,8 +12,26 @@
     - [2.2.1. Вариант A — Установка Docker через графический установщик Windows (EXE)](#221-вариант-a--установка-docker-через-графический-установщик-windows-exe)
     - [2.2.2. Вариант B — Файл установки, запуска и проверки Docker](#222-вариант-b--файл-установки-запуска-и-проверки-docker)
     - [2.2.3. Вариант C — Ручная установка Docker и команды для проверки](#223-вариант-c--ручная-установка-docker-и-команды-для-проверки)
+  - [2.3. Проверка запуска контейнеров](#23-проверка-запуска-контейнеров)
+    - [2.3.1. Вариант A — Проверка через Docker Desktop UI](#231-вариант-a--проверка-через-docker-desktop-ui)
+    - [2.3.2. Вариант B — Проверка командами Terminal или PowerShell](#232-вариант-b--проверка-командами-terminal-или-powershell)
 - [3. Необязательный шаг — Настройка локального доступа через Docker Desktop UI](#3-необязательный-шаг--настройка-локального-доступа-через-docker-desktop-ui)
 - [4. Troubleshooting — если Docker не работает](#4-troubleshooting--если-docker-не-работает)
+  - [4.1. Определение причины ошибки](#41-определение-причины-ошибки)
+  - [4.2. Проверка Docker CLI и Engine](#42-проверка-docker-cli-и-engine)
+  - [4.3. Windows — восстановление WSL 2 и виртуализации](#43-windows--восстановление-wsl-2-и-виртуализации)
+    - [4.3.1. Проверка аппаратной виртуализации](#431-проверка-аппаратной-виртуализации)
+    - [4.3.2. Включение виртуализации в BIOS/UEFI](#432-включение-виртуализации-в-biosuefi)
+    - [4.3.3. Проверка компонентов Windows](#433-проверка-компонентов-windows)
+    - [4.3.4. Установка и обновление WSL 2](#434-установка-и-обновление-wsl-2)
+    - [4.3.5. Проверка запуска гипервизора Windows](#435-проверка-запуска-гипервизора-windows)
+    - [4.3.6. Windows внутри виртуальной машины](#436-windows-внутри-виртуальной-машины)
+    - [4.3.7. Повторный запуск Docker Desktop](#437-повторный-запуск-docker-desktop)
+  - [4.4. macOS — диагностика запуска Docker](#44-macos--диагностика-запуска-docker)
+  - [4.5. Не скачиваются образы](#45-не-скачиваются-образы)
+  - [4.6. Не запускаются контейнеры](#46-не-запускаются-контейнеры)
+  - [4.7. Ошибка конкретного приложения](#47-ошибка-конкретного-приложения)
+  - [4.8. Сбор диагностики для обращения за помощью](#48-сбор-диагностики-для-обращения-за-помощью)
 - [5. Следующие шаги](#5-следующие-шаги)
 
 <a name="docker--установка-и-настройка"></a>
@@ -67,7 +85,7 @@ cd Infrastructure
 - [Вариант B — через файл установки и проверки Docker](#212-вариант-b--файл-установки-запуска-и-проверки-docker).
 - [Вариант C — ручная установка дистрибутива и проверка командами в Terminal](#213-вариант-c--ручная-установка-docker-и-команды-для-проверки).
 
-После успешной проверки Docker другие варианты установки пропустите.
+После установки перейдите к [общей проверке запуска контейнеров](#23-проверка-запуска-контейнеров). Если вариант B уже успешно выполнил тест, повторять его не нужно.
 
 ### 2.1.1. Вариант A — Установка Docker через графический установщик macOS (DMG)
 
@@ -81,13 +99,13 @@ cd Infrastructure
 
 **Проверка через Docker Desktop UI**
 
-Откройте Docker Desktop из Launchpad или папки «Программы». Дождитесь, пока интерфейс показывает, что Docker Engine запущен. На этом установка и проверка готовности Docker завершены. Переходите к установке нужного компонента Infrastructure.
+Откройте Docker Desktop из Launchpad или папки «Программы». Дождитесь, пока интерфейс показывает, что Docker Engine запущен. Затем выполните [проверку запуска контейнера через Docker Desktop UI](#231-вариант-a--проверка-через-docker-desktop-ui).
 
 ### 2.1.2. Вариант B — Файл установки, запуска и проверки Docker
 
-**Для macOS:** в Finder откройте папку Docker репозитория и дважды нажмите [docker-setup-mac.command](docker-setup-mac.command). Скрипт предложит официальную установку при отсутствии Docker, дождётся запуска Docker Engine и проверит доступность Docker CLI и Docker Compose. При запросе системных разрешений завершите установку через UI; скрипт не принимает лицензию за вас. Если Finder не запускает файл, выполните `sh Docker/docker-setup-mac.command` из корня репозитория.
+**Для macOS:** в Finder откройте папку Docker репозитория и дважды нажмите [docker-setup-mac.command](docker-setup-mac.command). Скрипт предложит официальную установку при отсутствии Docker, дождётся запуска Docker Engine, проверит Docker CLI и Docker Compose, скачает официальный образ hello-world и запустит тестовый контейнер. При запросе системных разрешений завершите установку через UI; скрипт не принимает лицензию за вас. Если Finder не запускает файл, выполните `sh Docker/docker-setup-mac.command` из корня репозитория.
 
-Ожидается сообщение Docker is ready.
+Ожидаются сообщения `Hello from Docker!` и `Docker is ready.`
 
 ### 2.1.3. Вариант C — Ручная установка Docker и команды для проверки
 
@@ -99,7 +117,7 @@ docker compose version
 docker info
 ```
 
-Ожидается вывод версий Docker и Docker Compose, а также информации о работающем Docker Engine без ошибок. Если команда docker не найдена, проверьте настройки установки CLI в Docker Desktop и откройте новый Terminal.
+Ожидается вывод версий Docker и Docker Compose, а также информации о работающем Docker Engine без ошибок. Если команда docker не найдена, проверьте настройки установки CLI в Docker Desktop и откройте новый Terminal. Затем выполните [проверку запуска контейнера командами](#232-вариант-b--проверка-командами-terminal-или-powershell).
 
 ## 2.2. Windows
 
@@ -109,7 +127,7 @@ docker info
 - [Вариант B — через файл установки и проверки Docker](#222-вариант-b--файл-установки-запуска-и-проверки-docker).
 - [Вариант C — ручная установка WSL 2 и Docker Desktop с проверкой командами PowerShell](#223-вариант-c--ручная-установка-docker-и-команды-для-проверки).
 
-После успешной проверки Docker другие варианты установки пропустите.
+После установки перейдите к [общей проверке запуска контейнеров](#23-проверка-запуска-контейнеров). Если вариант B уже успешно выполнил тест, повторять его не нужно.
 
 Используйте поддерживаемый Docker Desktop выпуск Windows, предпочтительно Windows 11. Проверьте актуальные требования на [официальной странице](https://docs.docker.com/desktop/setup/install/windows-install/). Для WSL 2 нужна аппаратная виртуализация; для учебного компьютера с Windows рекомендуется не менее 8 ГБ ОЗУ.
 
@@ -118,11 +136,55 @@ docker info
 1. Скачайте [Docker Desktop для Windows](https://docs.docker.com/desktop/setup/install/windows-install/) для своей архитектуры.
 2. Запустите установщик, выберите WSL 2 backend, подтвердите запросы администратора при необходимости. При запросе перезагрузите Windows.
 3. Откройте Docker Desktop через меню «Пуск». Прочитайте условия использования и подтвердите их, если согласны. Дождитесь запуска Linux Engine.
-4. В Docker Desktop убедитесь, что Engine запущен. На этом установка завершена; переходите к установке нужного компонента Infrastructure.
+4. В Docker Desktop убедитесь, что Engine запущен. Затем выполните [проверку запуска контейнера через Docker Desktop UI](#231-вариант-a--проверка-через-docker-desktop-ui).
 
 ### 2.2.2. Вариант B — Файл установки, запуска и проверки Docker
 
-**Для Windows:** в Проводнике откройте папку Docker и дважды нажмите [docker-setup-win.cmd](docker-setup-win.cmd). Скрипт открывает официальную страницу, если Docker не установлен; после установки и возможной перезагрузки запустите файл повторно. Если Docker уже установлен, скрипт запускает Engine и выполняет проверку. Ожидается Docker is ready.
+**Для Windows:** в Проводнике откройте папку Docker и дважды нажмите [docker-setup-win.cmd](docker-setup-win.cmd). Скрипт открывает официальную страницу, если Docker не установлен; после установки и возможной перезагрузки запустите файл повторно. Если Docker уже установлен, скрипт запускает Engine, проверяет CLI и Compose, скачивает официальный образ hello-world и запускает тестовый контейнер.
+
+**Ожидаемый пример вывода при успешном выполнении:**
+
+```text
+C:\Project_files\Infrastructure\Docker>docker-setup-win.cmd
+Goal: Start Docker Desktop if needed
+Goal: Wait for Docker Engine
+Goal: Verify Docker and Compose
+Docker version 29.10.1, build c48360f
+Docker Compose version v5.8.1
+Goal: Download the official hello-world image
+Using default tag: latest
+latest: Pulling from library/hello-world
+Digest: sha256:8c1bdbe92e92a6c632bd8ece95b3547a40c7607df1e44fd91f649a030a4abdd1
+Status: Image is up to date for hello-world:latest
+docker.io/library/hello-world:latest
+Goal: Verify container creation and execution
+
+Hello from Docker!
+This message shows that your installation appears to be working correctly.
+
+To generate this message, Docker took the following steps:
+ 1. The Docker client contacted the Docker daemon.
+ 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+    (amd64)
+ 3. The Docker daemon created a new container from that image which runs the
+    executable that produces the output you are currently reading.
+ 4. The Docker daemon streamed that output to the Docker client, which sent it
+    to your terminal.
+
+To try something more ambitious, you can run an Ubuntu container with:
+ $ docker run -it ubuntu bash
+
+Share images, automate workflows, and more with a free Docker ID:
+ https://hub.docker.com/
+
+For more examples and ideas, visit:
+ https://docs.docker.com/get-started/
+
+Docker is ready.
+Press any key to continue . . .
+```
+
+Это пример реального успешного вывода, а не требования к версиям Docker, Compose, digest, архитектуре или пути. При первом скачивании вместо Image is up to date может появиться Downloaded newer image. Ключевые признаки успеха — Hello from Docker! и Docker is ready. Предложенную самим тестовым образом команду запуска Ubuntu выполнять не нужно. Если проверка не прошла, перейдите к [Troubleshooting](#4-troubleshooting--если-docker-не-работает).
 
 ### 2.2.3. Вариант C — Ручная установка Docker и команды для проверки
 
@@ -143,7 +205,35 @@ docker compose version
 docker info
 ```
 
-Ожидается вывод версий WSL, Docker и Docker Compose, а также информации о работающем Docker Engine без ошибок.
+Ожидается вывод версий WSL, Docker и Docker Compose, а также информации о работающем Docker Engine без ошибок. Затем выполните [проверку запуска контейнера командами](#232-вариант-b--проверка-командами-terminal-или-powershell).
+
+## 2.3. Проверка запуска контейнеров
+
+Статус Engine Running и успешный docker info не гарантируют скачивание образов и запуск контейнеров. Используйте официальный образ [hello-world](https://hub.docker.com/_/hello-world). Он не требует портов или томов и завершается самостоятельно.
+
+Выберите **только один** способ: [2.3.1. Вариант A — Проверка через Docker Desktop UI](#231-вариант-a--проверка-через-docker-desktop-ui) или [2.3.2. Вариант B — Проверка командами Terminal или PowerShell](#232-вариант-b--проверка-командами-terminal-или-powershell). Если установочный скрипт уже успешно выполнил тест, повторять его не нужно.
+
+### 2.3.1. Вариант A — Проверка через Docker Desktop UI
+
+1. Откройте Docker Desktop → Docker Hub или поиск образов в верхней панели.
+2. Найдите официальный образ hello-world (Docker Official Image), тег latest, нажмите Pull.
+3. В Images → Local найдите hello-world:latest, нажмите Run, оставьте Optional settings пустыми и подтвердите запуск.
+4. В Containers откройте созданный контейнер → Logs. Ожидается Hello from Docker! Статус Exited (0) означает успех.
+5. При желании удалите только созданный тестовый контейнер. Образ можно оставить для диагностики.
+
+### 2.3.2. Вариант B — Проверка командами Terminal или PowerShell
+
+Для macOS откройте Terminal, для Windows — PowerShell. Выполняйте команды по одной:
+
+```bash
+docker --version
+docker compose version
+docker info
+docker pull hello-world
+docker run --rm --pull=never hello-world
+```
+
+Pull проверяет скачивание, run — создание и исполнение контейнера из уже скачанного образа. --rm удаляет только этот тестовый контейнер после завершения. Ожидается Hello from Docker! и код завершения 0 (echo $? в Terminal или $LASTEXITCODE в PowerShell сразу после run). При ошибке перейдите к [Troubleshooting](#4-troubleshooting--если-docker-не-работает).
 
 <a name="3-настройка-локального-доступа-через-docker-desktop-ui"></a>
 
@@ -159,15 +249,178 @@ docker info
 
 # 4. Troubleshooting — если Docker не работает
 
-| Проблема | Что делать |
-|---|---|
-| docker: command not found | Проверьте установку CLI, перезапустите терминал |
-| Cannot connect to the Docker daemon | Запустите Docker Desktop, дождитесь готовности |
-| docker compose недоступен | Установите или обновите Docker Desktop |
-| WSL 2 не запускается | Проверьте WSL, виртуализацию в BIOS/UEFI и перезагрузку |
-| Образ не скачивается | Проверьте интернет и доступ к реестру образов |
+Определите этап сбоя: CLI → Engine → скачивание образа → запуск контейнера → конкретное приложение. Выполняйте только подходящие действия. Не переустанавливайте Docker и не сбрасывайте данные сразу.
 
-Для Linux (Ubuntu) используйте [официальную инструкцию Docker Engine](https://docs.docker.com/engine/install/ubuntu/) с Compose plugin.
+## 4.1. Определение причины ошибки
+
+| Симптом | Раздел |
+|---|---|
+| Docker CLI не найден, Cannot connect to the Docker daemon, ошибка socket или dockerDesktopLinuxEngine | [4.2. Проверка Docker CLI и Engine](#42-проверка-docker-cli-и-engine) |
+| Virtualization support not detected, 0x80370102, 0x8007019e, HCS_E_HYPERV_NOT_INSTALLED | [4.3. Windows — восстановление WSL 2 и виртуализации](#43-windows--восстановление-wsl-2-и-виртуализации) |
+| Docker Desktop не запускается на Mac | [4.4. macOS — диагностика запуска Docker](#44-macos--диагностика-запуска-docker) |
+| Pull не работает: timeout, DNS, TLS, 429 | [4.5. Не скачиваются образы](#45-не-скачиваются-образы) |
+| Pull успешен, run не работает | [4.6. Не запускаются контейнеры](#46-не-запускаются-контейнеры) |
+| hello-world работает, n8n или Qdrant не работает | [4.7. Ошибка конкретного приложения](#47-ошибка-конкретного-приложения) |
+
+## 4.2. Проверка Docker CLI и Engine
+
+Откройте Docker Desktop, завершите первоначальную настройку. В Terminal или PowerShell:
+
+```bash
+docker --version
+docker compose version
+docker context ls
+docker context show
+docker version
+docker info
+```
+
+Если CLI не найден, откройте новый терминал; на Windows проверьте PATH, на macOS настройки установки CLI. Если docker version показывает Client, но Server недоступен, проверьте Engine и контекст. Для локального Docker Desktop с Linux-контейнерами, если контекст desktop-linux существует, проверьте docker --context desktop-linux info. Проверьте, не переопределён ли адрес Engine переменными DOCKER_HOST или DOCKER_CONTEXT. Не переключайте удалённые контексты без необходимости.
+
+В Docker Desktop используйте Troubleshoot → Restart Docker Desktop (это прервёт работу контейнеров). Не используйте Clean / Purge data или Reset to factory defaults как обычную диагностику.
+
+## 4.3. Windows — восстановление WSL 2 и виртуализации
+
+Docker Desktop запускает Linux-контейнеры через виртуализированное окружение. Устанавливать отдельно VirtualBox или VMware не требуется. Сначала проверьте [системные требования Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/).
+
+### 4.3.1. Проверка аппаратной виртуализации
+
+1. Ctrl+Shift+Esc → Диспетчер задач → Производительность → ЦП → Виртуализация (Virtualization).
+2. Если «Включено», переходите к [4.3.3. Проверка компонентов Windows](#433-проверка-компонентов-windows).
+3. Если «Отключено», выполните следующий подраздел.
+
+Дополнительно выполните systeminfo.exe. Если гипервизор запущен, Windows может показать сообщение об обнаруженном гипервизоре вместо отдельных требований Hyper-V.
+
+### 4.3.2. Включение виртуализации в BIOS/UEFI
+
+Перед изменением настроек убедитесь, что доступен ключ восстановления BitLocker, если шифрование включено. На управляемом компьютере согласуйте изменения с администратором.
+
+1. Windows 11 → Параметры → Система → Восстановление → Расширенные параметры запуска → Перезагрузить сейчас.
+2. Поиск и устранение неисправностей → Дополнительные параметры → Параметры встроенного ПО UEFI → Перезагрузить. Если пункта нет, используйте клавишу входа в BIOS/UEFI по инструкции производителя (например F2, Del, Esc или F10).
+3. В Advanced, CPU Configuration, Security или аналогичном разделе найдите Intel Virtualization Technology / VT-x для Intel либо SVM Mode / AMD-V для AMD.
+4. Установите Enabled, сохраните настройки (Save & Exit, часто F10) и перезагрузите компьютер.
+5. Повторно проверьте «Виртуализация: Включено» в Диспетчере задач.
+
+Не меняйте Secure Boot, TPM, режим накопителя или другие параметры BIOS ради Docker. Если настройка отсутствует или заблокирована, уточните модель компьютера и поддержку виртуализации процессором.
+
+### 4.3.3. Проверка компонентов Windows
+
+Win+R → optionalfeatures.exe. Включите «Платформа виртуальной машины» (Virtual Machine Platform) и «Подсистема Windows для Linux» (Windows Subsystem for Linux). Полный компонент Hyper-V для WSL 2 отдельно не требуется.
+
+Альтернативно в PowerShell **от имени администратора** проверьте:
+
+```powershell
+Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
+Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux
+```
+
+Если отключены, выполните:
+
+```powershell
+dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart
+dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart
+```
+
+Сохраните работу и перезагрузите Windows.
+
+### 4.3.4. Установка и обновление WSL 2
+
+```powershell
+wsl --status
+wsl --version
+wsl --list --verbose
+```
+
+Если WSL отсутствует, в PowerShell от имени администратора выполните wsl --install --no-distribution, перезагрузите компьютер при необходимости. Отдельный Ubuntu для Docker Desktop не нужен. Если WSL установлен, обновите его:
+
+```powershell
+wsl --update
+wsl --set-default-version 2
+```
+
+Если Store недоступен и команда поддерживается, попробуйте wsl --update --web-download. Проверьте требования к WSL по [официальной инструкции](https://docs.docker.com/desktop/features/wsl/). Отсутствие пользовательских Linux-дистрибутивов до первого запуска Docker не означает ошибку.
+
+### 4.3.5. Проверка запуска гипервизора Windows
+
+В PowerShell от имени администратора:
+
+```powershell
+bcdedit /enum | findstr -i hypervisorlaunchtype
+```
+
+Если указан Off, включите запуск гипервизора:
+
+```powershell
+bcdedit /set hypervisorlaunchtype auto
+```
+
+Перезагрузите Windows. Если строка отсутствует, это само по себе не доказывает отключение гипервизора. При сохраняющейся ошибке следуйте [диагностике WSL Microsoft](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting). На управляемом компьютере согласуйте изменения с администратором.
+
+### 4.3.6. Windows внутри виртуальной машины
+
+Если Windows работает в VMware, VirtualBox, Hyper-V, облачной VM или VDI, гостевой ОС нужна вложенная виртуализация (Nested Virtualization). Настройка выполняется на хосте администратором гипервизора. Проверьте [поддержку Docker Desktop в VM/VDI](https://docs.docker.com/desktop/setup/vm-vdi/). Если вложенная виртуализация недоступна, используйте совместимый физический компьютер либо облачные n8n и Qdrant.
+
+### 4.3.7. Повторный запуск Docker Desktop
+
+1. Завершите Docker Desktop через Quit. Сохраните работу во всех WSL-дистрибутивах: следующая команда остановит их.
+2. В PowerShell выполните wsl --shutdown.
+3. Запустите Docker Desktop. В Settings → General проверьте WSL 2 based engine, если настройка доступна. Убедитесь, что выбран режим Linux containers.
+4. Повторно запустите docker-setup-win.cmd или выполните проверку из [раздела 2.3](#23-проверка-запуска-контейнеров).
+
+Не выполняйте wsl --unregister docker-desktop или docker-desktop-data: это может привести к потере данных. См. [диагностику Docker Desktop](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/topics/) и [диагностику WSL](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting).
+
+## 4.4. macOS — диагностика запуска Docker
+
+В меню Apple → «Об этом Mac» проверьте модель процессора и версию macOS. Установщик должен соответствовать Apple Silicon или Intel. Проверьте [системные требования macOS](https://docs.docker.com/desktop/setup/install/mac-install/).
+
+```bash
+uname -m
+sw_vers
+sysctl kern.hv_support
+```
+
+Если последний параметр доступен и равен 0, среда не предоставляет поддержку гипервизора. Если параметр отсутствует, не делайте вывод только по нему. На Apple Silicon не требуется входить в BIOS и включать VT-x. Если Mac виртуализирован, проверьте поддержку вложенной виртуализации. Завершите Docker Desktop и запустите снова. При повторном сбое используйте [сбор диагностики Docker Desktop](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/), без сброса данных.
+
+## 4.5. Не скачиваются образы
+
+Выполните docker pull hello-world отдельно. При timeout или DNS error проверьте доступ к Docker Hub. На Windows:
+
+```powershell
+Resolve-DnsName registry-1.docker.io
+Test-NetConnection registry-1.docker.io -Port 443
+```
+
+На macOS:
+
+```bash
+nslookup registry-1.docker.io
+curl -I https://registry-1.docker.io/v2/
+```
+
+HTTP 401 без токена является нормальным ответом реестра и подтверждает доступ к endpoint из ОС, но не гарантирует доступ из Engine. Проверьте прокси в настройках Docker Desktop. При 429 дождитесь снятия лимита либо войдите в Docker Hub. При TLS/x509 проверьте дату, сертификаты и корпоративный прокси; не отключайте TLS и не используйте неизвестные зеркала.
+
+## 4.6. Не запускаются контейнеры
+
+Если pull успешен:
+
+```bash
+docker image inspect hello-world
+docker run --rm --pull=never hello-world
+docker ps -a
+docker system df
+```
+
+При OCI runtime error, failed to create shim task или ошибках файловой системы сохраните полный текст ошибки, проверьте свободное место и перезапустите Docker Desktop. При exec format error или no matching manifest проверьте архитектуру и режим Linux containers. При нехватке памяти проверьте ресурсы компьютера и лимиты Docker/WSL. Не запускайте docker system prune -a --volumes и не удаляйте существующие данные для устранения проблемы.
+
+## 4.7. Ошибка конкретного приложения
+
+Если hello-world успешно завершился с кодом 0, базовый запуск Linux-контейнера работает. Отдельно проверьте Containers → Logs, порты, пути томов и Compose по [инструкции n8n](../n8n/README_n8n_Setup_ru.md) или [инструкции Qdrant](../Qdrant/README_Qdrant_Setup_ru.md). hello-world не проверяет публикацию портов, bind mounts или работоспособность конкретного приложения.
+
+## 4.8. Сбор диагностики для обращения за помощью
+
+Если проблема сохраняется, отправьте преподавателю ОС и версию, модель процессора, версию Docker Desktop, полный текст ошибки или скриншот, результаты docker version, docker info, docker pull hello-world и docker run --rm --pull=never hello-world. Для Windows дополнительно приложите статус виртуализации из Диспетчера задач, wsl --status, wsl --version и wsl --list --verbose. Не публикуйте токены, пароли, ключи или другие чувствительные данные из логов. См. [официальную инструкцию по диагностике](https://docs.docker.com/desktop/troubleshoot-and-support/troubleshoot/).
+
+Для Linux (Ubuntu) используйте [инструкцию Docker Engine](https://docs.docker.com/engine/install/ubuntu/) с Compose plugin.
 
 # 5. Следующие шаги
 
