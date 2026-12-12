@@ -168,51 +168,42 @@ docker info
 
 ### 2.2.2. Вариант B — Файл установки, запуска и проверки Docker
 
-**Для Windows:** в Проводнике откройте папку Docker и дважды нажмите [docker-setup-win.cmd](docker-setup-win.cmd). Скрипт открывает официальную страницу, если Docker не установлен; после установки и возможной перезагрузки запустите файл повторно. Если Docker уже установлен, скрипт запускает Engine, проверяет CLI и Compose, скачивает официальный образ hello-world и запускает тестовый контейнер.
+**Для Windows:** в Проводнике откройте папку Docker и дважды нажмите [docker-setup-win.cmd](docker-setup-win.cmd) обычным двойным щелчком. Не нужно предварительно устанавливать WSL или Docker. Скрипт сам проверяет предварительные условия и пытается устранить все программные проблемы, которые может исправить. На управляемом компьютере согласуйте изменения Windows и установку с администратором.
 
-**Ожидаемый пример вывода при успешном выполнении:**
+Что выполняет файл:
+
+| Этап | Автоматическое действие |
+|---|---|
+| Windows и CPU | Проверяет версию, архитектуру, доступность виртуализации и SLAT; проверку ОЗУ не выполняет. |
+| Диск | Проверяет свободное место и предупреждает при недостаточном запасе. |
+| Компоненты Windows | При необходимости запрашивает UAC, включает Virtual Machine Platform и необходимый компонент WSL, восстанавливает запуск гипервизора при явно отключенной настройке. |
+| Служба Windows Server | При необходимости настраивает LanmanServer на Automatic и запускает; не меняет правила брандмауэра. |
+| WSL | Устанавливает без Ubuntu, обновляет при недостаточной версии, при ошибке Store пробует web-download, проверяет состояние и WSL 2. |
+| Docker Desktop | Если отсутствует, скачивает официальный установщик для AMD64/Arm64, проверяет цифровую подпись Docker и запускает установку для текущего пользователя с WSL 2. Существующую установку не переустанавливает. |
+| Docker Engine | Запускает Desktop в обычной учетной записи, проверяет CLI, Compose и доступность локального Linux Engine. |
+| Проверка контейнера | Скачивает hello-world и выполняет тест; успешный результат засчитывает обязательный этап 3. |
+
+Если нужна перезагрузка, скрипт останавливается с кодом 3010 и сообщает, что делать. Сохраните работу, перезагрузите Windows и запустите тот же файл повторно: готовые компоненты не устанавливаются заново. Скрипт не перезагружает Windows самостоятельно, не добавляет автозапуск, не меняет BIOS, не принимает лицензию Docker от вашего имени и не удаляет данные. При UAC подтвердите только изменения, которые вы разрешаете. При первом запуске Docker завершите первоначальную настройку в его окне.
+
+**Пример успешного вывода** (сокращенный, фактические версии и действия зависят от компьютера):
 
 ```text
-C:\Project_files\Infrastructure\Docker>docker-setup-win.cmd
-Goal: Start Docker Desktop if needed
-Goal: Wait for Docker Engine
-Goal: Verify Docker and Compose
-Docker version 29.10.1, build c48360f
-Docker Compose version v5.8.1
-Goal: Download the official hello-world image
-Using default tag: latest
-latest: Pulling from library/hello-world
-Digest: sha256:8c1bdbe92e92a6c632bd8ece95b3547a40c7607df1e44fd91f649a030a4abdd1
-Status: Image is up to date for hello-world:latest
-docker.io/library/hello-world:latest
-Goal: Verify container creation and execution
-
-Hello from Docker!
-This message shows that your installation appears to be working correctly.
-
-To generate this message, Docker took the following steps:
- 1. The Docker client contacted the Docker daemon.
- 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
-    (amd64)
- 3. The Docker daemon created a new container from that image which runs the
-    executable that produces the output you are currently reading.
- 4. The Docker daemon streamed that output to the Docker client, which sent it
-    to your terminal.
-
-To try something more ambitious, you can run an Ubuntu container with:
- $ docker run -it ubuntu bash
-
-Share images, automate workflows, and more with a free Docker ID:
- https://hub.docker.com/
-
-For more examples and ideas, visit:
- https://docs.docker.com/get-started/
-
-Docker is ready.
-Press any key to continue . . .
+Отчет: C:\Project_files\Infrastructure\Docker\report_2026-12-12_12-34-56-123_setup_win_4321.log
+[PASS] Microsoft Windows 11 Pro, build 26300, AMD64.
+[PASS] Гипервизор уже активен. BIOS менять не нужно.
+[PASS] Virtual Machine Platform, WSL 3.0.5.0 и LanmanServer готовы. UAC и установка не нужны.
+[PASS] WSL 3.0.5.0 отвечает.
+[PASS] Docker Desktop установлен; существующую установку не переустанавливаем.
+[PASS] Docker version 29.10.1, build c48360f
+[PASS] Docker Compose version v5.8.1
+[PASS] Docker Engine работает (Linux, локальный context desktop-linux).
+[PASS] hello-world скачан или уже актуален.
+[PASS] Hello from Docker! (exit 0)
+[PASS] Docker is ready. Можно переходить к n8n и Qdrant.
+Setup exit code: 0
 ```
 
-Это пример реального успешного вывода, а не требования к версиям Docker, Compose, digest, архитектуре или пути. При первом скачивании вместо Image is up to date может появиться Downloaded newer image. Ключевые признаки успеха — Hello from Docker! и Docker is ready. Предложенную самим тестовым образом команду запуска Ubuntu выполнять не нужно. Если проверка не прошла, перейдите к [Troubleshooting](#5-troubleshooting--если-docker-не-работает).
+Отчет создается в начале рядом со скриптом, при невозможности записи — во временной папке. В нем сохраняются подробности команд и текущий этап. Код 0 означает успешную проверку, 3010 — необходима перезагрузка, 1 — нужна помощь или ручное действие. При ошибке выполните конкретную рекомендацию из консоли, затем повторите запуск. Если не помогло, воспользуйтесь [файлом диагностики](#32-вариант-b--файл-диагностики-docker) или [ручной инструкцией](#223-вариант-c--ручная-установка-docker-и-команды-для-проверки).
 
 ### 2.2.3. Вариант C — Ручная установка Docker и команды для проверки
 
