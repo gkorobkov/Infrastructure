@@ -261,6 +261,8 @@ bcdedit /set hypervisorlaunchtype auto
 
 #### 2.2.3.3. Проверка и включение компонентов Windows для WSL 2
 
+Если Docker Desktop показывает **Virtual Machine Platform is not enabled** и сообщение **WSL requires the Virtual Machine Platform Windows feature**, причина уже определена: Windows-компонент Virtual Machine Platform отключен. Это не ошибка скачивания образа и не доказательство отключенной виртуализации в BIOS. Если гипервизор уже активен, BIOS менять не нужно. Выполните проверку и включение компонентов ниже или воспользуйтесь [коротким решением именно этой ошибки](#virtual-machine-platform-is-not-enabled).
+
 В PowerShell **от имени администратора** выполните:
 
 ```powershell
@@ -671,6 +673,7 @@ echo $?
 | Симптом | Раздел |
 |---|---|
 | Docker CLI не найден, Cannot connect to the Docker daemon, ошибка socket или dockerDesktopLinuxEngine | [5.2. Проверка Docker CLI и Engine](#52-проверка-docker-cli-и-engine) |
+| Virtual Machine Platform is not enabled / WSL requires the Virtual Machine Platform Windows feature | [Решение: включение Virtual Machine Platform и перезагрузка Windows](#virtual-machine-platform-is-not-enabled) |
 | Virtualization support not detected, 0x80370102, 0x8007019e, HCS_E_HYPERV_NOT_INSTALLED | [5.3. Windows — восстановление WSL 2 и виртуализации](#53-windows--восстановление-wsl-2-и-виртуализации) |
 | Docker Desktop не запускается на Mac | [5.4. macOS — диагностика запуска Docker](#54-macos--диагностика-запуска-docker) |
 | Pull не работает: timeout, DNS, TLS, 429 | [5.5. Не скачиваются образы](#55-не-скачиваются-образы) |
@@ -729,6 +732,41 @@ Docker Desktop запускает Linux-контейнеры через вирт
 <a name="433-проверка-компонентов-windows"></a>
 
 ### 5.3.3. Проверка компонентов Windows
+
+<a name="virtual-machine-platform-is-not-enabled"></a>
+
+**Ошибка Docker Desktop: Virtual Machine Platform is not enabled**
+
+Docker Desktop может показать сообщение о том, что WSL требует включения Virtual Machine Platform, и предложить команду Enable-WindowsOptionalFeature. Для исправления:
+
+1. Закройте Docker Desktop. Откройте Пуск → Windows PowerShell → Запуск от имени администратора.
+2. Выполните команду, которую предлагает Docker Desktop (добавлены параметры All и NoRestart для включения зависимостей и контролируемой перезагрузки):
+
+   ```powershell
+   Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -All -NoRestart
+   ```
+
+3. Если компонент Microsoft-Windows-Subsystem-Linux также отключен и требуется для подготовки WSL, включите его:
+
+   ```powershell
+   Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -All -NoRestart
+   ```
+
+4. Дождитесь успешного завершения команд. Сохраните работу и **перезагрузите Windows** через меню Пуск. Перезапуск только Docker Desktop недостаточен. На управляемом ПК согласуйте изменение с администратором.
+5. После перезагрузки проверьте в PowerShell от имени администратора:
+
+   ```powershell
+   Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
+   wsl --status
+   wsl --version
+   ```
+
+   Ожидается State: Enabled для VirtualMachinePlatform и доступный WSL. Если WSL отсутствует или устарел, выполните [5.3.4. Установка и обновление WSL 2](#534-установка-и-обновление-wsl-2).
+6. Запустите Docker Desktop, дождитесь запуска Engine. В обычном PowerShell выполните `docker version`: должны появиться Client и Server. Затем перейдите к [3. Проверка запуска контейнеров](#3-проверка-запуска-контейнеров).
+
+Если компонент уже Enabled, но Docker Desktop продолжает показывать ту же ошибку, проверьте, завершена ли перезагрузка Windows. Если после перезагрузки ошибка сохраняется, проверьте WSL и гипервизор по следующим подразделам. При уже активном гипервизоре не меняйте BIOS без дополнительных признаков проблемы.
+
+**Альтернативные способы проверки и включения компонентов Windows**
 
 Win+R → optionalfeatures.exe. Включите «Платформа виртуальной машины» (Virtual Machine Platform) и «Подсистема Windows для Linux» (Windows Subsystem for Linux). Полный компонент Hyper-V для WSL 2 отдельно не требуется.
 
