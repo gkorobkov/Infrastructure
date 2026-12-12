@@ -70,10 +70,10 @@ if command -v docker >/dev/null 2>&1; then
           case "$last" in *"Hello from Docker!"*) execution=PASS ;; esac
         fi
       fi
-      [ "$pull" = PASS ] || say "Image download failed; see README section 4.5."
-      [ "$execution" = PASS ] || say "Container test incomplete or failed; see README section 4.6."
-    else say "Start Docker Desktop; see README section 4.4."; fi
-  else say "Select a local Docker Desktop context manually; see README section 4.2."; fi
+      [ "$pull" = PASS ] || say "Image download failed; see README section 5.5."
+      [ "$execution" = PASS ] || say "Container test incomplete or failed; see README section 5.6."
+    else say "Start Docker Desktop; see README section 5.4."; fi
+  else say "Select a local Docker Desktop context manually; see README section 5.2."; fi
 else say "Docker CLI not found; install Docker Desktop or check CLI settings."; fi
 say ""; say "=== RESULT ==="
 say "Docker CLI              $cli"
