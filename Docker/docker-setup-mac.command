@@ -22,4 +22,14 @@ done
 echo "Goal: Verify Docker and Compose"
 docker --version
 docker compose version
+echo "Goal: Download the official hello-world image"
+if ! docker pull hello-world; then
+  echo "ERROR: Image download failed. Check internet, DNS, Docker Hub and Docker Desktop proxy settings."
+  exit 1
+fi
+echo "Goal: Verify container creation and execution"
+if ! docker run --rm --pull=never hello-world; then
+  echo "ERROR: Container execution failed. See Docker/README_Docker_Setup_ru.md - Troubleshooting."
+  exit 1
+fi
 echo "Docker is ready."

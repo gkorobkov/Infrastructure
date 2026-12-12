@@ -25,15 +25,31 @@ for /L %%I in (1,1,120) do (
   echo Waiting for Docker Desktop...
   timeout /t 5 /nobreak >nul
 )
-goto :fail
+goto :enginefail
 :ready
 echo Goal: Verify Docker and Compose
 docker --version || goto :fail
 docker compose version || goto :fail
+echo Goal: Download the official hello-world image
+docker pull hello-world || goto :pullfail
+echo Goal: Verify container creation and execution
+docker run --rm --pull=never hello-world || goto :runfail
 echo Docker is ready.
 pause
 exit /b 0
+:pullfail
+echo ERROR: Image download failed. Check internet, DNS, Docker Hub access and Docker Desktop proxy settings.
+goto :fail
+:runfail
+echo ERROR: Container execution failed. Check the Docker error above and Docker Desktop Troubleshoot.
+goto :fail
+:enginefail
+echo ERROR: Docker Engine did not start. Check Task Manager - Performance - CPU - Virtualization, WSL 2 and Virtual Machine Platform.
+wsl --status
+wsl --version
+goto :fail
 :fail
+echo See Docker/README_Docker_Setup_ru.md - Troubleshooting.
 echo ERROR: Complete Docker Desktop installation and onboarding; then rerun.
 pause
 exit /b 1
