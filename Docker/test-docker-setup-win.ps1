@@ -5,7 +5,7 @@ $marker=[regex]::Match($source,'(?m)^# POWERSHELL_PAYLOAD\r?$')
 if (-not $marker.Success) { throw 'Payload not found' }
 $tokens=$null; $errors=$null
 $ast=[System.Management.Automation.Language.Parser]::ParseInput($source.Substring($marker.Index+$marker.Length),[ref]$tokens,[ref]$errors)
-if ($errors.Count) { throw ($errors | Out-String) }
+if ($errors.Count) { throw (($errors | ForEach-Object { "Line $($_.Extent.StartLineNumber): $($_.Message)" }) -join [Environment]::NewLine) }
 foreach ($definition in $ast.EndBlock.Statements | Where-Object { $_ -is [System.Management.Automation.Language.FunctionDefinitionAst] }) {
     . ([scriptblock]::Create($definition.Extent.Text))
 }
