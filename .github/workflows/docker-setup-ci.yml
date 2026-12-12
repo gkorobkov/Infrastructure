@@ -1,0 +1,24 @@
+name: Docker Windows setup tests
+on:
+  push:
+    paths:
+      - 'Docker/docker-setup-win.cmd'
+      - 'Docker/test-docker-setup-win.ps1'
+      - '.github/workflows/docker-setup-ci.yml'
+  pull_request:
+    paths:
+      - 'Docker/docker-setup-win.cmd'
+      - 'Docker/test-docker-setup-win.ps1'
+      - '.github/workflows/docker-setup-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  setup-tests:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse embedded Windows PowerShell and test prerequisites without system changes
+        shell: powershell
+        run: .\Docker\test-docker-setup-win.ps1
