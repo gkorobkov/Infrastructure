@@ -52,32 +52,66 @@ function Failure {
 Detail '=== Docker Desktop diagnostics (Windows) ==='
 $results = [ordered]@{}
 $script:lastOutput = ''
+function Quote-NativeArgument {
+    param([string]$Value)
+    # Windows CRT argument quoting, including literal quotes and trailing backslashes.
+    return '"' + ($Value -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
+}
 function Run-Native {
     param([string]$Title, [string]$Exe, [string[]]$Arguments, [int]$Timeout = 30)
     Detail ("--- " + $Title + " ---")
     $script:lastOutput = ''
-    $job = $null
+    $proc = $null
+    $started = $false
     try {
-        $job = Start-Job -ArgumentList ([pscustomobject]@{Exe=$Exe; Arguments=$Arguments}) -ScriptBlock {
-            param($request)
-            $ErrorActionPreference = 'Continue'
-            $nativeArgs = @($request.Arguments)
-            $lines = @(& $request.Exe @nativeArgs 2>&1 | ForEach-Object { "$_" })
-            [pscustomobject]@{Code=$LASTEXITCODE; Output=($lines -join [Environment]::NewLine)}
+        $psi = New-Object System.Diagnostics.ProcessStartInfo
+        $psi.FileName = $Exe
+        $psi.Arguments = (($Arguments | ForEach-Object { Quote-NativeArgument $_ }) -join ' ')
+        $psi.UseShellExecute = $false
+        $psi.CreateNoWindow = $true
+        $psi.RedirectStandardOutput = $true
+        $psi.RedirectStandardError = $true
+        $proc = New-Object System.Diagnostics.Process
+        $proc.StartInfo = $psi
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $started = $proc.Start()
+        if (-not $started) { throw 'Unable to start command.' }
+        # Drain both pipes concurrently. Never wait indefinitely for a PS job
+        # or a blocked Docker/WSL client during timeout cleanup.
+        $stdout = $proc.StandardOutput.ReadToEndAsync()
+        $stderr = $proc.StandardError.ReadToEndAsync()
+        $nextNotice = 5
+        while (-not $proc.WaitForExit(250)) {
+            if ($clock.Elapsed.TotalSeconds -ge $Timeout) {
+                $script:lastOutput = "Command timed out after $Timeout seconds."
+                Detail $script:lastOutput
+                try { $proc.Kill() } catch { Detail "CLI termination: $_" }
+                return $false
+            }
+            if ($clock.Elapsed.TotalSeconds -ge $nextNotice) {
+                Write-Host ("[WAIT] {0} ({1}/{2}s)" -f $Title,[int]$clock.Elapsed.TotalSeconds,$Timeout) -ForegroundColor Cyan
+                $nextNotice += 10
+            }
         }
-        if (-not (Wait-Job -Job $job -Timeout $Timeout)) {
-            $script:lastOutput = "Command timed out after $Timeout seconds."
+        # Child processes can inherit output handles, so bound pipe draining too.
+        if (-not $stdout.Wait(1000) -or -not $stderr.Wait(1000)) {
+            $script:lastOutput = 'Command timed out while collecting output.'
             Detail $script:lastOutput
             return $false
         }
-        $r = Receive-Job -Job $job -ErrorAction Stop
-        if ($job.State -ne 'Completed' -or $null -eq $r) { throw 'No command result' }
-        $script:lastOutput = ([string]$r.Output).Replace([string][char]0, '')
+        $out = $stdout.Result.Replace([string][char]0,'').Trim()
+        $err = $stderr.Result.Replace([string][char]0,'').Trim()
+        $script:lastOutput = (@($out,$err) | Where-Object { $_ }) -join [Environment]::NewLine
         if ($script:lastOutput) { Detail $script:lastOutput }
-        Detail ("Exit code: " + $r.Code)
-        return ($r.Code -eq 0)
+        Detail ("Exit code: " + $proc.ExitCode)
+        return ($proc.ExitCode -eq 0)
     } catch { $script:lastOutput = "$_"; Detail ("FAIL: " + $script:lastOutput); return $false }
-    finally { if ($null -ne $job) { Remove-Job -Job $job -Force -ErrorAction SilentlyContinue } }
+    finally {
+        if ($null -ne $proc) {
+            if ($started) { try { if (-not $proc.HasExited) { $proc.Kill() } } catch { Detail "CLI cleanup: $_" } }
+            $proc.Dispose()
+        }
+    }
 }
 function Record {
     param([string]$Name, [bool]$Ok, [string]$Message)
@@ -115,6 +149,7 @@ try {
     } else {
         Row WARN 'Virtualization' 'Not confirmed. Check Task Manager > CPU > Virtualization (README 5.3).'
     }
+    $wslFeaturesDisabled = $false
     try {
         $features = @(Get-CimInstance Win32_OptionalFeature -Filter "Name='VirtualMachinePlatform' OR Name='Microsoft-Windows-Subsystem-Linux'" -OperationTimeoutSec 10 | Select-Object Name,InstallState)
         Detail ($features | Format-Table -AutoSize | Out-String)
@@ -122,7 +157,7 @@ try {
             $feature = $features | Where-Object Name -eq $name | Select-Object -First 1
             $label = if ($name -eq 'VirtualMachinePlatform') {'Virtual Machine Platform'} else {'WSL feature'}
             if ($feature -and $feature.InstallState -eq 1) { Row PASS $label 'Enabled' }
-            elseif ($feature -and $feature.InstallState -eq 2) { Row WARN $label 'Disabled; see README 5.3.3 if using WSL 2.' }
+            elseif ($feature -and $feature.InstallState -eq 2) { $wslFeaturesDisabled = $true; Row WARN $label 'Disabled; see README 5.3.3 if using WSL 2.' }
             else { Row WARN $label 'Not confirmed; see report.' }
         }
     } catch { Detail "$_"; Row WARN 'Windows features' 'Unable to query; see README 5.3.3.' }
@@ -141,9 +176,9 @@ try {
     $bcd = Get-Command bcdedit.exe -ErrorAction SilentlyContinue
     if ($bcd) {
         try {
-            $boot = & $bcd.Source /enum '{current}' 2>&1
-            if ($LASTEXITCODE -eq 0) {
-                $line = $boot | Select-String 'hypervisorlaunchtype'
+            $bootOk = Run-Native 'Hypervisor boot setting' $bcd.Source @('/enum','{current}') 15
+            if ($bootOk) {
+                $line = $script:lastOutput -split '\r?\n' | Select-String 'hypervisorlaunchtype'
                 Detail ($line | Out-String)
                 if ($line -match 'hypervisorlaunchtype\s+Off') { Row WARN 'Hypervisor boot' 'Off; see README 5.3.5.' }
             } else { Detail 'Hypervisor boot setting unavailable without elevation.' }
@@ -186,13 +221,20 @@ try {
             foreach ($stage in @('Linux Engine','Image download','Container execution')) { $results[$stage]='SKIP'; Row SKIP $stage 'Local context not verified' }
         } else {
             $prefix = @('--context',$context)
-            $engine = Run-Native 'Engine OS' $exe ($prefix + @('info','--format','{{.OSType}}'))
+            Write-Host '[WAIT] Checking Docker Engine (up to 30 seconds)...' -ForegroundColor Cyan
+            $engine = Run-Native 'Docker Engine' $exe ($prefix + @('info','--format','{{.OSType}}')) 30
             $engine = $engine -and ($script:lastOutput.Trim() -eq 'linux')
-            Record 'Linux Engine' $engine $(if ($engine) { 'Running (Linux)' } else { Failure $script:lastOutput 'Engine unavailable or not in Linux mode; see README 5.3.' })
+            $engineMessage = if ($engine) { 'Running (Linux)' }
+                elseif ($wslFeaturesDisabled) { 'Unavailable; WSL/Virtual Machine Platform disabled. Enable features and restart Windows (README 5.3.3).' }
+                else { Failure $script:lastOutput 'Engine unavailable or not in Linux mode; see README 5.3.' }
+            Record 'Linux Engine' $engine $engineMessage
             if (-not $engine) {
                 $results['Image download']='SKIP'; $results['Container execution']='SKIP'
                 Row SKIP 'Image download' 'Linux Engine unavailable'
                 Row SKIP 'Container execution' 'Linux Engine unavailable'
+                if ($wslFeaturesDisabled) {
+                    Row INFO 'Next action' 'Enable missing Windows features as administrator, reboot, update WSL and start Docker Desktop. See README 5.3.3-5.3.4.'
+                }
             } else {
                 [void](Run-Native 'Engine resources' $exe ($prefix + @('info','--format','Server={{.ServerVersion}} OS={{.OSType}} Arch={{.Architecture}} CPUs={{.NCPU}} MemoryBytes={{.MemTotal}} Containers={{.Containers}} Running={{.ContainersRunning}} Images={{.Images}}')))
                 [void](Run-Native 'Docker storage usage' $exe ($prefix + @('system','df')) 30)
