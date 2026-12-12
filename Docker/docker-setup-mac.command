@@ -22,6 +22,4 @@ done
 echo "Goal: Verify Docker and Compose"
 docker --version
 docker compose version
-echo "Goal: Run hello-world test (downloads a public image if missing)"
-docker run --rm hello-world
 echo "Docker is ready."

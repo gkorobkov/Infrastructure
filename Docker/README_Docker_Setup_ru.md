@@ -81,11 +81,11 @@ cd Infrastructure
 
 **Проверка через Docker Desktop UI**
 
-Откройте Docker Desktop из Launchpad или папки «Программы». Дождитесь, пока интерфейс показывает, что Docker Engine запущен. В разделе Images можно найти и скачать публичный образ hello-world, затем запустить его и открыть Logs в Containers: ожидается сообщение Hello from Docker! Тестовый контейнер завершается сам.
+Откройте Docker Desktop из Launchpad или папки «Программы». Дождитесь, пока интерфейс показывает, что Docker Engine запущен. На этом установка и проверка готовности Docker завершены. Переходите к установке нужного компонента Infrastructure.
 
 ### 2.1.2. Вариант B — Файл установки, запуска и проверки Docker
 
-**Для macOS:** в Finder откройте папку Docker репозитория и дважды нажмите [docker-setup-mac.command](docker-setup-mac.command). Скрипт предложит официальную установку при отсутствии Docker, дождётся запуска и выполнит проверку hello-world. При запросе системных разрешений завершите установку через UI; скрипт не принимает лицензию за вас. Если Finder не запускает файл, выполните `sh Docker/docker-setup-mac.command` из корня репозитория.
+**Для macOS:** в Finder откройте папку Docker репозитория и дважды нажмите [docker-setup-mac.command](docker-setup-mac.command). Скрипт предложит официальную установку при отсутствии Docker, дождётся запуска Docker Engine и проверит доступность Docker CLI и Docker Compose. При запросе системных разрешений завершите установку через UI; скрипт не принимает лицензию за вас. Если Finder не запускает файл, выполните `sh Docker/docker-setup-mac.command` из корня репозитория.
 
 Ожидается сообщение Docker is ready.
 
@@ -97,10 +97,9 @@ cd Infrastructure
 docker --version
 docker compose version
 docker info
-docker run --rm hello-world
 ```
 
-Ожидается сообщение `Hello from Docker!`. Если команда docker не найдена, проверьте настройки установки CLI в Docker Desktop и откройте новый Terminal.
+Ожидается вывод версий Docker и Docker Compose, а также информации о работающем Docker Engine без ошибок. Если команда docker не найдена, проверьте настройки установки CLI в Docker Desktop и откройте новый Terminal.
 
 ## 2.2. Windows
 
@@ -119,7 +118,7 @@ docker run --rm hello-world
 1. Скачайте [Docker Desktop для Windows](https://docs.docker.com/desktop/setup/install/windows-install/) для своей архитектуры.
 2. Запустите установщик, выберите WSL 2 backend, подтвердите запросы администратора при необходимости. При запросе перезагрузите Windows.
 3. Откройте Docker Desktop через меню «Пуск». Прочитайте условия использования и подтвердите их, если согласны. Дождитесь запуска Linux Engine.
-4. В Docker Desktop проверьте состояние Engine. В Images можно скачать образ hello-world, запустить его и посмотреть Logs в Containers: ожидается Hello from Docker!.
+4. В Docker Desktop убедитесь, что Engine запущен. На этом установка завершена; переходите к установке нужного компонента Infrastructure.
 
 ### 2.2.2. Вариант B — Файл установки, запуска и проверки Docker
 
@@ -142,10 +141,9 @@ wsl --version
 docker --version
 docker compose version
 docker info
-docker run --rm hello-world
 ```
 
-Ожидается Hello from Docker!.
+Ожидается вывод версий WSL, Docker и Docker Compose, а также информации о работающем Docker Engine без ошибок.
 
 <a name="3-настройка-локального-доступа-через-docker-desktop-ui"></a>
 

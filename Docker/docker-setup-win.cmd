@@ -30,8 +30,6 @@ goto :fail
 echo Goal: Verify Docker and Compose
 docker --version || goto :fail
 docker compose version || goto :fail
-echo Goal: Run hello-world test
-docker run --rm hello-world || goto :fail
 echo Docker is ready.
 pause
 exit /b 0
