@@ -61,7 +61,7 @@ Install [Docker Desktop](../Docker/README_Docker_Setup_ru.md) for your OS and co
 **Choose only one installation method (A, B or C). Do not run all three.**
 
 - [Option A — Docker Desktop UI (standalone container)](#31-option-a--install-and-start-n8n-through-docker-desktop-ui).
-- [Option B — installation and start file (Compose stack with external task runner)](#32-option-b--n8n-installation-and-start-file).
+- [Option B — installation and start file (Compose stack with configurable task runner)](#32-option-b--n8n-installation-and-start-file).
 - [Option C — manual Docker Compose commands](#33-option-c--manual-commands-to-install-and-start-n8n).
 
 After successful startup, proceed to verification.
@@ -92,7 +92,7 @@ For Finder, first allow execution once in Terminal:
 chmod +x n8n/n8n-docker-compose-deploy-mac.command
 ```
 
-Keep all files together. The launcher uses macOS's built-in Bash and supports Intel and Apple silicon through Docker Desktop's native image selection. It starts Docker Desktop, waits for its Linux engine, validates Compose, pulls the configured images, starts n8n and the external runner, waits for HTTP readiness and opens `http://localhost:5678/`. Set `N8N_OPEN_BROWSER=false` to skip browser opening. Create the owner account on the first visit.
+Keep all files together. The launcher uses macOS's built-in Bash and supports Intel and Apple silicon through Docker Desktop's native image selection. It starts Docker Desktop, waits for its Linux engine, validates Compose, pulls the configured images, starts n8n in the selected runner mode, waits for HTTP readiness and opens `http://localhost:5678/`. Set `N8N_OPEN_BROWSER=false` to skip browser opening. Create the owner account on the first visit.
 
 If Docker is missing, the launcher asks before opening the official installation page. Install the download matching your processor, drag Docker to Applications, open it and complete onboarding, then rerun the launcher. Installation and license acceptance are interactive. See [Docker's macOS installation instructions and current requirements](https://docs.docker.com/desktop/setup/install/mac-install/). No Homebrew, WSL or PowerShell is required. The launcher supports Docker in `/Applications` or your user's `Applications` directory and always targets `desktop-linux`.
 
@@ -115,7 +115,7 @@ Verification: `bash n8n/n8n-test-macos.sh` runs isolated configuration and mocke
 
 **Double-click `n8n-docker-compose-deploy-win.cmd`.** Keep the other files in the same `n8n` directory. You do not need a server, domain, Kubernetes, PostgreSQL, or manually generated passwords for this local setup.
 
-The launcher checks Windows and virtualization, prepares WSL when necessary, installs Docker Desktop if it is missing, starts its Linux engine, and deploys n8n plus an external task runner. It creates `.env` and generates separate encryption/token values automatically. The browser opens after the readiness check succeeds:
+The launcher checks Windows and virtualization, prepares WSL when necessary, installs Docker Desktop if it is missing, starts its Linux engine, and deploys n8n with the selected runner mode. It creates `.env` and generates separate encryption/token values automatically. The browser opens after the readiness check succeeds:
 
 Before each command, the console prints `Goal:` with a short explanation and `RUN:` with the actual executable and arguments. This covers system checks, administrator setup, WSL, installer download/signature verification, Docker startup, Compose validation/deployment, readiness testing and browser launch. Passwords and tokens are not included in these command lines. Native progress bars remain visible.
 
@@ -188,11 +188,11 @@ docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml
 docker --context desktop-linux compose --env-file .env -f n8n-compose-local.yaml -p n8n-cmpsprj ps
 ```
 
-Use the configured project name if different. Wait for n8n_dcsvc to be healthy and runners_dcsvc to be running. Open http://localhost:5678/ and check /healthz/readiness. The manual path does not automate OS prerequisites.
+Use the configured project name if different. Wait for n8n_dcsvc to be healthy and, in external mode, runners_dcsvc to be running. Open http://localhost:5678/ and check /healthz/readiness. The manual path does not automate OS prerequisites.
 
 # 4. Verify, stop and run again
 
-For every option, open Docker Desktop → Containers, verify that n8n is running and open [readiness](http://localhost:5678/healthz/readiness) and [editor](http://localhost:5678/). For option A, use Start/Stop in Docker Desktop on n8n-ui. For B and C, check that n8n is healthy and its runner is running. For options B and C, to stop the stack while retaining its data, run from the repository root:
+For every option, open Docker Desktop → Containers, verify that n8n is running and open [readiness](http://localhost:5678/healthz/readiness) and [editor](http://localhost:5678/). For option A, use Start/Stop in Docker Desktop on n8n-ui. For B and C, check that n8n is healthy and, in external mode, that its runner is running. For options B and C, to stop the stack while retaining its data, run from the repository root:
 
 ```bash
 cd n8n
@@ -215,13 +215,31 @@ On every deployment launch, the launcher checks for `.env` and copies `.env.exam
 | --- | --- |
 | `N8N_PORT` | `5678`; change if another application occupies the port |
 | `N8N_OPEN_BROWSER` | `true`; opens the UI automatically when ready |
-| `N8N_VERSION` | Exact n8n/runner image version |
+| `N8N_RUNNERS_MODE` | `external` (default, two containers) or `internal` (one container) |
+| `N8N_VERSION` | Exact version for the selected images by default. OS launchers also accept `latest`. |
 | `N8N_TIMEZONE` | `Europe/Moscow`; scheduled workflow timezone |
 | `N8N_PROJECT_NAME` | `n8n-cmpsprj`; keep unchanged to reuse existing data |
 | `N8N_DOCKER_TIMEOUT_SECONDS` | `600`; wait for Docker Desktop/onboarding |
 | `N8N_STARTUP_TIMEOUT_SECONDS` | `240`; wait for n8n |
 
 When changing `N8N_PORT`, the launcher prints and opens the new URL automatically. `N8N_HOST` stays `127.0.0.1`; the script rejects public listening addresses. It explicitly targets Docker Desktop's `desktop-linux` context, even if a different Docker context is currently selected.
+
+**Choose the runner mode**
+
+Set `N8N_RUNNERS_MODE` in `.env`. Keep both `n8n-runners-*.yaml` files next to the Compose files.
+
+- `external` (also used if omitted) runs JavaScript and Python Code tasks in a separate container with the same version as n8n. Keep the runner token for this mode.
+- `internal` runs JavaScript in a child process inside n8n. Use it only with trusted workflows and no sensitive data. The standard image used here lacks Python. [Internal mode is deprecated from n8n 3.0](https://docs.n8n.io/hosting/configuration/task-runners/).
+
+Rerun the OS launcher to apply a change. After n8n is ready in internal mode, it removes only this project's previous runner container. The local image, data directory and saved token remain available. Set `external` and rerun to restore the runner. For manual Compose, run the [stop command](#4-verify-stop-and-run-again) with the old settings before switching modes, then start with the new settings.
+
+**Check for stable n8n updates**
+
+1. Before moving from 2.x to 3.x, open **Settings → Migration Report** in n8n 2.x and resolve [compatibility issues](https://docs.n8n.io/changelog/v30-migration-tool.md). Stop the Compose project for a consistent SQLite backup. Save `.env` (or the existing `.env.local`) and the entire directory specified by `N8N_DATA_PATH`, including legacy `./VLM_DATA` if used.
+2. If only `.env.local` exists, copy it to `.env`. Set `N8N_VERSION=latest` in `.env` and keep the original paths and secrets. Run [the macOS launcher](n8n-docker-compose-deploy-mac.command) or [the Windows launcher](n8n-docker-compose-deploy-win.cmd). For manual Compose commands, use an exact version. They bypass the launcher's checks and prompt.
+3. Each deployment with `latest` uses Docker Buildx to read the stable tag and verify the exact n8n image and, in external mode, its matching runner image for the engine architecture. If verification fails or the local n8n version is newer, deployment stops. Check registry access or restore the installed version number in `.env` to skip this check.
+4. Review the current and proposed versions. Enter `y` to deploy the selected images. Pressing Enter or declining exits without starting or replacing containers. If no container exists, the launcher also asks before installing. An already current version starts normally. The launcher passes the exact number to Compose for this run and keeps `latest` in `.env`.
+5. Check [readiness](http://localhost:5678/healthz/readiness) and your workflows after startup. For a rollback after database migration, restore the matching pre-upgrade data, settings and image version together.
 
 # 6. Files and verification
 

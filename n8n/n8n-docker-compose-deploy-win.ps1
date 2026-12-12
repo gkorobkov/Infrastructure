@@ -2,6 +2,8 @@
 Install/check Docker Desktop and deploy local n8n on Windows 11.
 Run n8n-docker-compose-deploy-win.cmd, or: powershell -NoProfile -ExecutionPolicy Bypass -File .\n8n-docker-compose-deploy-win.ps1
 Example: double-click n8n-docker-compose-deploy-win.cmd; the UI opens after readiness succeeds.
+Set N8N_RUNNERS_MODE=internal for one container or external (default) for a separate runner.
+Use N8N_VERSION=latest in .env to check for a stable update and confirm it before deployment.
 Settings/secrets are stored in .env. No server settings are loaded.
 #>
 [CmdletBinding()]
@@ -302,7 +304,9 @@ function Assert-LocalConfig {
     if ($Config.N8N_DATA_PATH -cnotin @('./.vlm_data', './VLM_DATA')) { throw 'N8N_DATA_PATH must be ./.vlm_data or legacy ./VLM_DATA.' }
     if ($Config.N8N_OPEN_BROWSER -notin @('true', 'false')) { throw 'N8N_OPEN_BROWSER must be true or false.' }
     if ($Config.N8N_DOCKER_CONTEXT -ne 'desktop-linux') { throw 'N8N_DOCKER_CONTEXT must be desktop-linux to avoid deploying to a remote server.' }
-    if ($Config.N8N_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw 'Use an exact N8N_VERSION, for example 2.47.7.' }
+    if (-not $Config.ContainsKey('N8N_RUNNERS_MODE')) { $Config.N8N_RUNNERS_MODE = 'external' }
+    if ($Config.N8N_RUNNERS_MODE -cnotin @('internal', 'external')) { throw 'N8N_RUNNERS_MODE must be internal or external.' }
+    if ($Config.N8N_VERSION -cnotmatch '^(latest|[0-9]+\.[0-9]+\.[0-9]+)$') { throw 'Use N8N_VERSION=latest or an exact version such as 2.47.7.' }
     foreach ($key in @('N8N_DOCKER_INSTALLER_URL_AMD64', 'N8N_DOCKER_INSTALLER_URL_ARM64')) {
         $uri = [uri]$Config[$key]
         if (-not $uri.IsAbsoluteUri -or $uri.Scheme -ne 'https' -or $uri.Host -ne 'desktop.docker.com') { throw "$key must use Docker's official HTTPS download host." }
@@ -343,7 +347,9 @@ function Initialize-LocalConfig {
     }
     $config = Read-LocalConfig $path
     Assert-LocalConfig $config
-    foreach ($key in @('N8N_ENCRYPTION_KEY', 'N8N_RUNNERS_AUTH_TOKEN')) {
+    $secrets = @('N8N_ENCRYPTION_KEY')
+    if ($config.N8N_RUNNERS_MODE -eq 'external') { $secrets += 'N8N_RUNNERS_AUTH_TOKEN' }
+    foreach ($key in $secrets) {
         if ($config[$key] -notmatch '^[a-f0-9]{64}$') { throw "Invalid $key; preserve the original generated key for an existing installation." }
     }
     return $config
@@ -403,6 +409,62 @@ function Register-LocalResume {
     Write-LocalCommand -Command ("New-ItemProperty -Path '{0}' -Name LocalN8nDeployResume -Value '{1}' -PropertyType String -Force" -f $key, $resumeCommand.Replace("'", "''")) -Purpose 'Register one continuation of this launcher after your next Windows login, so setup can resume after a required restart.'
     New-ItemProperty -Path $key -Name 'LocalN8nDeployResume' -Value $resumeCommand -PropertyType String -Force | Out-Null
     Write-Host 'Windows restart required. Save your work and restart Windows. Setup will continue once after your next login.'
+}
+
+function Resolve-LocalN8nVersion {
+    param([string]$Cli, [hashtable]$Config)
+    if ($Config.N8N_VERSION -cne 'latest') { return $Config.N8N_VERSION }
+
+    $context = @('--context', $Config.N8N_DOCKER_CONTEXT)
+    $info = Invoke-Native $Cli ($context + @('info', '--format', '{{.Architecture}}')) -Purpose 'Identify the Linux engine architecture.'
+    $arch = switch ($info.Text.Trim()) {
+        { $_ -in 'x86_64','amd64' } { 'amd64' }
+        { $_ -in 'aarch64','arm64' } { 'arm64' }
+        default { throw 'Unsupported Docker engine architecture.' }
+    }
+    $inspect = $context + @('buildx', 'imagetools', 'inspect')
+    $image = 'docker.n8n.io/n8nio/n8n'
+    $labels = '{{range $p, $i := .Image}}{{println $p (index $i.Config.Labels `org.opencontainers.image.version`)}}{{end}}'
+    $metadata = Invoke-Native $Cli ($inspect + @("${image}:latest", '--format', $labels)) -Purpose 'Read the stable n8n version from registry metadata without pulling images.'
+    $rows = @($metadata.Text -split '\r?\n' | Where-Object { $_ -clike "linux/$arch *" })
+    if ($rows.Count -ne 1 -or $rows[0] -cnotmatch "^linux/$arch ([0-9]+\.[0-9]+\.[0-9]+)$") {
+        throw "Cannot resolve a stable n8n:latest for linux/$arch. Check Docker Buildx or pin N8N_VERSION."
+    }
+    $target = $Matches[1]
+    $platforms = '{{range .Manifest.Manifests}}{{println .Platform.OS .Platform.Architecture}}{{end}}'
+    $repos = @($image)
+    $components = 'n8n'
+    if ($Config.N8N_RUNNERS_MODE -eq 'external') {
+        $repos += 'n8nio/runners'
+        $components = 'n8n and Runners'
+    }
+    foreach ($repo in $repos) {
+        $tag = "${repo}:$target"
+        $manifest = Invoke-Native $Cli ($inspect + @($tag, '--format', $platforms)) -AllowFailure -Purpose "Verify $tag for linux/$arch."
+        if ($manifest.Code -ne 0 -or ($manifest.Text -split '\r?\n') -cnotcontains "linux $arch") {
+            throw "Could not verify $tag for linux/$arch. Check registry access and try again. No update applied."
+        }
+    }
+
+    $containers = Invoke-Native $Cli ($context + @('ps', '-a', '--filter', "label=com.docker.compose.project=$($Config.N8N_PROJECT_NAME)", '--filter', 'label=com.docker.compose.service=n8n_dcsvc', '--format', '{{.Image}}')) -Purpose 'Check the current n8n image including stopped containers in this project.'
+    $current = $containers.Text.Trim()
+    if ($current) {
+        if ($current -cnotmatch '^(?:docker\.n8n\.io/)?n8nio/n8n:([0-9]+\.[0-9]+\.[0-9]+)$') {
+            throw 'Cannot identify a unique current n8n version. Inspect the Compose project before updating.'
+        }
+        $current = $Matches[1]
+        if ($current -ceq $target) {
+            Write-Host "n8n $target is already current. Starting the project."
+            return $target
+        }
+        if ([version]$current -gt [version]$target) { throw "Refusing downgrade from $current to $target." }
+    } else { $current = 'no container found' }
+
+    Write-Host "${components}: $current -> $target (stable, linux/$arch)."
+    Write-Host "Back up .env and $($Config.N8N_DATA_PATH) with n8n stopped. For 2.x to 3.x, check Settings > Migration Report first."
+    $answer = Read-Host "Deploy $components at $target now? [y/N]"
+    if ($answer -notin @('y','yes')) { return $null }
+    return $target
 }
 
 function Start-LocalDeployment {
@@ -467,11 +529,18 @@ function Start-LocalDeployment {
         } while ([DateTime]::UtcNow -lt $deadline)
         if (-not $ready) { throw 'Docker Linux engine is not ready. Complete Docker Desktop onboarding and rerun this launcher. Windows containers mode is not supported.' }
     }
+    Write-Host "Runner mode: $($config.N8N_RUNNERS_MODE)"
+    if ($config.N8N_RUNNERS_MODE -eq 'internal') {
+        Write-Host 'Internal mode has less isolation. Use trusted workflows only. The previous runner container will be removed after readiness.'
+    }
+    $version = Resolve-LocalN8nVersion $cli $config
+    if (-not $version) { Write-Host 'Deployment skipped. Containers unchanged.'; return }
+    $config.N8N_VERSION = $version
     # Make the validated file authoritative over inherited N8N_* environment values.
     foreach ($key in $config.Keys) { [Environment]::SetEnvironmentVariable($key, $config[$key], 'Process') }
     $compose = @('--context', $config.N8N_DOCKER_CONTEXT, 'compose', '--project-name', $config.N8N_PROJECT_NAME, '--env-file', (Join-Path $script:LocalRoot '.env'), '--file', (Join-Path $script:LocalRoot 'n8n-compose-local.yaml'))
     $null = Invoke-Native $cli ($compose + @('config', '--quiet')) -Purpose 'Validate n8n-compose-local.yaml with .env without printing rendered passwords or tokens. No containers are started by this check.'
-    $result = Invoke-ConsoleCommand $cli ($compose + @('up', '-d', '--wait', '--wait-timeout', $config.N8N_STARTUP_TIMEOUT_SECONDS)) -Purpose 'Download missing images, create or reuse the persistent data volume, start n8n and its Code-node runner, and wait for n8n readiness. Existing User data is preserved.'
+    $result = Invoke-ConsoleCommand $cli ($compose + @('up', '-d', '--wait', '--wait-timeout', $config.N8N_STARTUP_TIMEOUT_SECONDS)) -Purpose 'Download missing images, create or reuse the persistent data volume, start n8n in the selected runner mode, and wait for n8n readiness. Existing User data is preserved.'
     if ($result.Code -ne 0) {
         $logs = Invoke-Native $cli ($compose + @('logs', '--tail', '60')) -AllowFailure -Purpose 'Display recent container logs to explain why n8n or its runner failed to start.'
         Write-Host $logs.Text
@@ -481,6 +550,9 @@ function Start-LocalDeployment {
     $healthUrl = $url + 'healthz/readiness'
     Write-LocalCommand -Command ('Invoke-WebRequest -Uri "' + $healthUrl + '" -UseBasicParsing -TimeoutSec 15') -Purpose 'Make an HTTP request to n8n''s readiness endpoint. A successful response confirms that the application can serve requests.'
     $null = Invoke-WebRequest -Uri $healthUrl -UseBasicParsing -TimeoutSec 15
+    if ($config.N8N_RUNNERS_MODE -eq 'internal') {
+        $null = Invoke-Native $cli ($compose + @('--profile', 'runner-cleanup', 'rm', '--stop', '--force', 'runners_dcsvc')) -Purpose 'Remove only the previous external runner of this project, if present.'
+    }
     Write-Host "`nLocal n8n is ready. Open: $url"
     Write-Host 'Create your owner account in the browser. Data is preserved when you rerun this launcher.'
     if ($config.N8N_OPEN_BROWSER -eq 'true') {

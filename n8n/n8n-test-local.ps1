@@ -33,12 +33,73 @@ try {
     if (-not $resolvedText.Contains('# N8N_COMMENT=GENERATE_ON_FIRST_RUN') -or $resolved.N8N_LITERAL -cne 'prefix_GENERATE_ON_FIRST_RUN') { throw 'Non-placeholder content changed.' }
     $null = Initialize-LocalConfig $testDirectory
     if ([IO.File]::ReadAllText($runtimePath) -cne $resolvedText) { throw 'Runtime file changed on rerun.' }
-    foreach ($case in @(@('N8N_HOST', '0.0.0.0'), @('N8N_PORT', '65536'), @('N8N_DOCKER_CONTEXT', 'production'), @('N8N_VERSION', 'latest'), @('N8N_DOCKER_INSTALLER_URL_AMD64', 'https://example.com/installer.exe'))) {
+    foreach ($case in @(@('N8N_HOST', '0.0.0.0'), @('N8N_PORT', '65536'), @('N8N_DOCKER_CONTEXT', 'production'), @('N8N_VERSION', 'next'), @('N8N_RUNNERS_MODE', 'invalid'), @('N8N_DOCKER_INSTALLER_URL_AMD64', 'https://example.com/installer.exe'))) {
         $bad = $first.Clone()
         $bad[$case[0]] = $case[1]
         $rejected = $false
         try { Assert-LocalConfig $bad } catch { $rejected = $true }
         if (-not $rejected) { throw ('Unsafe setting was accepted: ' + $case[0]) }
+    }
+    $oldConfig = $first.Clone()
+    $oldConfig.Remove('N8N_RUNNERS_MODE')
+    Assert-LocalConfig $oldConfig
+    if ($oldConfig.N8N_RUNNERS_MODE -cne 'external') { throw 'Legacy configuration must retain external runners.' }
+    $single = $originalText.Replace('N8N_RUNNERS_MODE=external', 'N8N_RUNNERS_MODE=internal') -replace '(?m)^N8N_RUNNERS_AUTH_TOKEN=.*$', ''
+    [IO.File]::WriteAllText($runtimePath, $single)
+    $internal = Initialize-LocalConfig $testDirectory
+    if ($internal.N8N_RUNNERS_MODE -cne 'internal' -or $internal.N8N_ENCRYPTION_KEY -cne $first.N8N_ENCRYPTION_KEY) { throw 'Single-container configuration changed.' }
+    [IO.File]::WriteAllText($runtimePath, $resolvedText)
+    # Isolate registry queries and interactive input from the real Docker CLI.
+    & {
+        $config = $first.Clone()
+        $mock = @{ Current = '2.47.7'; Stable = '3.5.6'; Runner = 'linux arm64'; Answer = ''; Queries = 0; Prompts = 0 }
+        function Read-Host {
+            param($Prompt)
+            $mock.Prompts++
+            if ($Prompt -notlike '*[[]y/N]*') { throw 'Confirmation must default to no.' }
+            return $mock.Answer
+        }
+        function Invoke-Native {
+            param($File, $Arguments, [switch]$AllowFailure, $Purpose)
+            $mock.Queries++
+            $text = switch ($Arguments[2]) {
+                'info' { 'aarch64' }
+                'ps' {
+                    if ($Arguments -notcontains "label=com.docker.compose.project=$($config.N8N_PROJECT_NAME)" -or $Arguments -notcontains '-a') { throw 'Missing project or stopped-container filter.' }
+                    if ($mock.Current) { "docker.n8n.io/n8nio/n8n:$($mock.Current)" } else { '' }
+                }
+                'buildx' {
+                    switch ($Arguments[5]) {
+                        'docker.n8n.io/n8nio/n8n:latest' { "linux/amd64 1.0.0`nlinux/arm64 $($mock.Stable)" }
+                        'docker.n8n.io/n8nio/n8n:3.5.6' { 'linux arm64' }
+                        'n8nio/runners:3.5.6' { $mock.Runner }
+                        default { throw 'Unexpected tag.' }
+                    }
+                }
+                default { throw 'Unexpected Docker command.' }
+            }
+            return [pscustomobject]@{ Code = 0; Text = [string]$text }
+        }
+        if ((Resolve-LocalN8nVersion docker $config) -ne $first.N8N_VERSION -or $mock.Queries) { throw 'Pinned version queried the registry.' }
+        $config.N8N_VERSION = 'latest'
+        Assert-LocalConfig $config
+        if ((Resolve-LocalN8nVersion docker $config) -or $mock.Prompts -ne 1) { throw 'Blank input must cancel deployment.' }
+        $mock.Answer = 'Y'
+        if ((Resolve-LocalN8nVersion docker $config) -cne '3.5.6' -or $mock.Prompts -ne 2) { throw 'Approved tag was not pinned.' }
+        $mock.Current = '3.5.6'
+        if ((Resolve-LocalN8nVersion docker $config) -cne '3.5.6' -or $mock.Prompts -ne 2) { throw 'Already current version prompted.' }
+        foreach ($case in @(@('Current', '3.10.0', 'Refusing downgrade*'), @('Runner', 'linux amd64', 'Could not verify n8nio/runners*'), @('Stable', '3.6.0-beta', 'Cannot resolve*'))) {
+            $saved = $mock[$case[0]]
+            $mock[$case[0]] = $case[1]
+            try { $null = Resolve-LocalN8nVersion docker $config; throw 'Unsafe update accepted.' }
+            catch { if ($_.Exception.Message -notlike $case[2]) { throw } }
+            $mock[$case[0]] = $saved
+        }
+        $config.N8N_RUNNERS_MODE = 'internal'
+        $mock.Runner = 'linux amd64'
+        $mock.Current = '2.47.7'
+        if ((Resolve-LocalN8nVersion docker $config) -cne '3.5.6') { throw 'Internal mode must skip runner registry checks.' }
+        if ($mock.Prompts -ne 3 -or $config.N8N_VERSION -cne 'latest') { throw 'Failed checks prompted or changed the configured version.' }
     }
     Move-Item -LiteralPath $runtimePath -Destination (Join-Path $testDirectory '.env.local')
     $legacy = Initialize-LocalConfig $testDirectory
@@ -132,7 +193,19 @@ exit 7
     if ((($silentWait | Select-Object -SkipLast 1) -join "`n").Contains('Still working')) { throw 'Timer messages remain enabled for native progress windows.' }
     $cli = Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin\docker.exe'
     if (Test-Path -LiteralPath $cli) {
-        $null = Invoke-Native $cli @('compose', '--env-file', (Join-Path $testDirectory '.env'), '--file', (Join-Path $PSScriptRoot 'n8n-compose-local.yaml'), 'config', '--quiet')
+        $priorMode = $env:N8N_RUNNERS_MODE
+        try {
+            foreach ($file in 'n8n-compose-local.yaml', 'compose.yaml') {
+                foreach ($mode in 'external', 'internal') {
+                    $env:N8N_RUNNERS_MODE = $mode
+                    $argsList = @('compose', '--env-file', $runtimePath, '--file', (Join-Path $PSScriptRoot $file), 'config', '--services')
+                    $services = (Invoke-Native $cli $argsList -Purpose "Verify Compose services in $mode mode.").Text -split '\r?\n'
+                    if ($services -notcontains 'n8n_dcsvc' -or (($services -contains 'runners_dcsvc') -ne ($mode -eq 'external'))) {
+                        throw "Wrong services in $file for $mode."
+                    }
+                }
+            }
+        } finally { $env:N8N_RUNNERS_MODE = $priorMode }
     }
     Write-Host 'Local launcher checks passed; no software installed and no containers started.'
 } finally {

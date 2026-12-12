@@ -13,14 +13,14 @@ services:
       N8N_SECURE_COOKIE: "false"
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Local encryption key missing}
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
-      N8N_RUNNERS_MODE: external
-      N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN:?Local runner token missing}
-      N8N_RUNNERS_BROKER_LISTEN_ADDRESS: 0.0.0.0
       N8N_DIAGNOSTICS_ENABLED: "false"
       GENERIC_TIMEZONE: ${N8N_TIMEZONE}
       TZ: ${N8N_TIMEZONE}
       EXECUTIONS_DATA_PRUNE: "true"
       EXECUTIONS_DATA_MAX_AGE: 168
+    extends:
+      file: n8n-runners-${N8N_RUNNERS_MODE:-external}.yaml
+      service: broker
     volumes:
       - type: bind
         source: ${N8N_DATA_PATH:-./.vlm_data}
@@ -37,9 +37,9 @@ services:
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
-    environment:
-      N8N_RUNNERS_TASK_BROKER_URI: http://n8n_dcsvc:5679
-      N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN}
+    extends:
+      file: n8n-runners-${N8N_RUNNERS_MODE:-external}.yaml
+      service: runner
     depends_on:
       n8n_dcsvc:
         condition: service_healthy
