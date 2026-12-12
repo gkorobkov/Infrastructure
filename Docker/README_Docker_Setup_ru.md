@@ -263,21 +263,40 @@ docker info
 | Docker Hub | HTTPS из ОС (HTTP 401 без токена — ожидаемый ответ), отдельно скачивание официального hello-world через Engine |
 | Контейнер | Запуск hello-world из скачанного образа, код возврата и сообщение Hello from Docker! |
 
-Пример итогового блока (при успешной проверке):
+В консоли отображается компактная диагностика: одна строка на проверку, понятный результат и рекомендация при ошибке. Полный вывод системных команд, служебные значения, digest образа и текст hello-world записываются только в подробный отчёт.
+
+Пример вывода для Windows (версии и ресурсы приведены для примера):
 
 ```text
-=== RESULT ===
-Docker CLI              PASS
-Compose                 PASS
-Local context           PASS
-Linux Engine            PASS
-Image download          PASS
-Container execution     PASS
-Docker is ready.
-Report: <путь к локальному файлу диагностики>
+=== Docker Desktop diagnostics (Windows) ===
+System and virtualization
+[INFO] Windows                Microsoft Windows 11 Pro, build 26300; 64-bit
+[INFO] RAM                    1.1 / 15.8 GiB free
+[INFO] CPU                    Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz
+[INFO] System disk            C: 138.9 GiB free
+[PASS] Virtualization         Hypervisor active; raw CPU flags are not conclusive.
+[PASS] Virtual Machine Platform Enabled
+[PASS] WSL feature            Enabled
+[PASS] WSL                    WSL version: 3.0.5.0
+[INFO] Docker WSL             docker-desktop Running 2
+[PASS] Docker Desktop         Process detected
+
+Docker and container checks
+[PASS] Registry HTTPS (host)   HTTP 401 (expected)
+[PASS] Docker CLI             Docker version 29.10.1, build c48360f
+[PASS] Compose                Docker Compose version v5.8.1
+[PASS] Local context          desktop-linux
+[PASS] Linux Engine           Running (Linux)
+Checking hello-world (Docker Hub and container runtime)...
+[PASS] Image download         hello-world available from Docker Hub
+[PASS] Container execution    Hello from Docker! (exit 0)
+
+[PASS] RESULT                 Docker is ready. (6/6 core checks passed)
+Detailed report: <путь к локальному файлу диагностики>
+Review before sharing.
 ```
 
-PASS — успех; FAIL — ошибка или небезопасный/неподдерживаемый контекст; SKIP — проверка пропущена из-за отсутствующей предпосылки. Код завершения 0 означает успех всех шести основных проверок, 1 — неполную или неуспешную диагностику. Системные сведения и проверка HTTPS из ОС являются дополнительными, не самостоятельными критериями успеха.
+PASS — успех; FAIL — ошибка или неподтверждённый локальный контекст; SKIP — проверка пропущена; WARN — дополнительная проверка не пройдена или недоступна; INFO — информационное сообщение. Код завершения 0 означает успех всех шести основных проверок, 1 — неполную или неуспешную диагностику. Системные сведения и проверка HTTPS из ОС являются дополнительными, не самостоятельными критериями успеха. При активном гипервизоре значения False в WMI-флагах CPU не означают, что виртуализация отключена. Наличие работающего Linux Engine и успешный запуск контейнера подтверждают работоспособность виртуализированного окружения Docker.
 
 Если скачивание не удалось, но образ уже есть локально, скрипт проверит запуск из кеша: Image download может быть FAIL, а Container execution — PASS. Если Engine недоступен, проверки образа и контейнера будут SKIP.
 
