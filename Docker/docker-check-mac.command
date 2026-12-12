@@ -72,6 +72,7 @@ if command -v docker >/dev/null 2>&1; then
   if [ "$local" = PASS ]; then
     row PASS 'Local context' "$context"
     engine=FAIL
+    say "[WAIT] Checking Docker Engine (up to 30 seconds)..."
     if run "Engine OS" 30 docker --context "$context" info --format '{{.OSType}}' && [ "$last" = linux ]; then
       engine=PASS
       row PASS 'Linux Engine' 'Running (Linux)'
@@ -113,7 +114,49 @@ rc=1
 if [ "$cli/$compose/$local/$engine/$pull/$execution" = PASS/PASS/PASS/PASS/PASS/PASS ]; then
   row PASS RESULT "Docker is ready. ($passed/6 core checks passed)"; rc=0
 else row FAIL RESULT "$passed/6 core checks passed. Follow failed steps; README section 5."; fi
+if [ "$rc" -ne 0 ]; then
+  say ""; say "=== ЧТО ДЕЛАТЬ ДАЛЬШЕ ==="
+  if [ "$cli" != PASS ] || [ "$compose" != PASS ]; then
+    say "1. Установите или обновите Docker Desktop для своего процессора (Apple Silicon / Intel)."
+    say "   https://docs.docker.com/desktop/setup/install/mac-install/"
+    say "2. Запустите Docker Desktop из Программы, завершите первоначальную настройку."
+    say "3. Откройте новый Terminal и повторите docker-check-mac.command."
+    say "https://github.com/gkorobkov/Infrastructure/blob/main/Docker/README_Docker_Setup_ru.md#21-macos"
+  elif [ "$local" != PASS ]; then
+    say "1. Откройте Docker Desktop. В Terminal проверьте docker context ls."
+    say "2. Если desktop-linux есть в списке и нужен локальный Docker, выполните:"
+    say "   unset DOCKER_HOST DOCKER_CONTEXT"
+    say "   docker context use desktop-linux"
+    say "3. В этом же Terminal повторите проверку. Не переключайте намеренно удаленный контекст."
+    say "https://github.com/gkorobkov/Infrastructure/blob/main/Docker/README_Docker_Setup_ru.md#52-проверка-docker-cli-и-engine"
+  elif [ "$engine" != PASS ]; then
+    say "1. Проверьте версию macOS и процессор: меню Apple > Об этом Mac."
+    say "2. Проверьте требования Docker Desktop. В виртуальной машине нужна поддержка вложенной виртуализации."
+    say "3. Сохраните работу, завершите Docker Desktop через Quit, затем снова запустите из Программы."
+    say "4. Дождитесь запуска Engine и повторите проверку. Не используйте сброс данных."
+    say "https://github.com/gkorobkov/Infrastructure/blob/main/Docker/README_Docker_Setup_ru.md#54-macos--диагностика-запуска-docker"
+  else
+    if [ "$pull" != PASS ]; then
+      say "1. Проверьте интернет, DNS и прокси Docker Desktop. В Terminal:"
+      say "   nslookup registry-1.docker.io"
+      say "   curl -I https://registry-1.docker.io/v2/"
+      say "   docker pull hello-world"
+      say "HTTP 401 от реестра без токена — нормальный ответ. При 429 войдите в Docker Hub или повторите позже."
+      say "При TLS-ошибке проверьте дату и сертификаты; не отключайте TLS."
+      say "https://github.com/gkorobkov/Infrastructure/blob/main/Docker/README_Docker_Setup_ru.md#55-не-скачиваются-образы"
+    fi
+    if [ "$execution" = FAIL ]; then
+      say "2. Проверьте свободное место, сохраните работу и перезапустите Docker Desktop через Troubleshoot > Restart."
+      say "   docker run --rm --pull=never hello-world"
+      say "Не удаляйте контейнеры, тома или пользовательские данные для исправления ошибки."
+      say "https://github.com/gkorobkov/Infrastructure/blob/main/Docker/README_Docker_Setup_ru.md#56-не-запускаются-контейнеры"
+    fi
+    say "После исправления повторите docker-check-mac.command."
+  fi
+else
+  say "Docker готов. Можно переходить к установке n8n или Qdrant."
+fi
 say "Detailed report: $report"
-say "Review before sharing."
+say "Если исправление не помогло, отправьте преподавателю отчет после проверки на чувствительные данные."
 if [ -t 0 ]; then printf 'Press Enter to close: '; read -r answer || :; fi
 exit "$rc"

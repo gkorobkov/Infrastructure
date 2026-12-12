@@ -51,6 +51,12 @@ function Failure {
 }
 Detail '=== Docker Desktop diagnostics (Windows) ==='
 $results = [ordered]@{}
+$wslFeaturesDisabled = $false
+$hypervisorActive = $false
+$firmwareEnabled = $false
+$bootOff = $false
+$pullError = ''
+$runError = ''
 $script:lastOutput = ''
 function Quote-NativeArgument {
     param([string]$Value)
@@ -127,6 +133,125 @@ function Note-Cim {
         return $items
     } catch { Detail "WARN: $Class unavailable: $($_.Exception.Message)"; return $null }
 }
+function Guide {
+    param([string]$Text)
+    Write-Host $Text -ForegroundColor Cyan
+    Detail $Text
+}
+function Help-Link {
+    param([string]$Anchor)
+    Guide ('Инструкция: https://github.com/gkorobkov/Infrastructure/blob/main/Docker/README_Docker_Setup_ru.md#' + $Anchor)
+}
+function Show-Recovery {
+    Write-Host ''
+    Write-Host '=== ЧТО ДЕЛАТЬ ДАЛЬШЕ ===' -ForegroundColor Yellow
+    Detail '=== ЧТО ДЕЛАТЬ ДАЛЬШЕ ==='
+    if ($results['Docker CLI'] -ne 'PASS' -or $results['Compose'] -ne 'PASS') {
+        Guide '1. Откройте Docker Desktop. Если он не установлен, скачайте официальный установщик Windows.'
+        Guide '   https://docs.docker.com/desktop/setup/install/windows-install/'
+        Guide '2. Завершите установку/обновление, откройте новый PowerShell и повторите docker-check-win.cmd.'
+        Help-Link '22-windows'
+        return
+    }
+    if ($results['Local context'] -ne 'PASS') {
+        Guide '1. Откройте новый PowerShell, запустите Docker Desktop и выберите режим Linux containers.'
+        Guide '2. Проверьте локальный контекст следующими командами:'
+        Guide '   docker context ls'
+        Guide '   docker context show'
+        Guide '3. Если desktop-linux есть в списке, для локальной работы выберите его:'
+        Guide '   Remove-Item Env:DOCKER_HOST -ErrorAction SilentlyContinue'
+        Guide '   Remove-Item Env:DOCKER_CONTEXT -ErrorAction SilentlyContinue'
+        Guide '   docker context use desktop-linux'
+        Guide '4. В этом же окне повторите docker-check-win.cmd. Не переключайте контекст, если намеренно работаете с удаленным Docker.'
+        Help-Link '52-проверка-docker-cli-и-engine'
+        return
+    }
+    if ($results['Linux Engine'] -ne 'PASS') {
+        if ($wslFeaturesDisabled) {
+            Guide 'Причина: не включены компоненты Windows для WSL 2; Docker Engine не отвечает.'
+            if ($hypervisorActive) { Guide 'Гипервизор уже активен. В BIOS ничего менять не нужно.' }
+            Guide '1. Закройте Docker Desktop. Откройте Пуск, найдите PowerShell и выберите "Запуск от имени администратора".'
+            Guide '2. Выполните обе команды по очереди. Дождитесь сообщения об успешном выполнении каждой:'
+            Guide '   dism.exe /online /enable-feature /featurename:VirtualMachinePlatform /all /norestart'
+            Guide '   dism.exe /online /enable-feature /featurename:Microsoft-Windows-Subsystem-Linux /all /norestart'
+            Guide '3. Сохраните работу и ПЕРЕЗАГРУЗИТЕ компьютер через меню Пуск.'
+            Guide '4. После перезагрузки снова откройте PowerShell от имени администратора:'
+            Guide '   wsl --status'
+            Guide '   Если WSL отсутствует, выполните:'
+            Guide '   wsl --install --no-distribution'
+            Guide '   Если запрошена перезагрузка, выполните ее, затем:'
+            Guide '   wsl --update'
+            Guide '   wsl --set-default-version 2'
+            Guide '   wsl --version'
+            Guide '5. Откройте Docker Desktop. Settings > General > Use the WSL 2 based engine (если пункт доступен).'
+            Guide '   Дождитесь запуска Engine. Установите режим Linux containers, если используется другой.'
+            Guide '6. Повторно запустите docker-check-win.cmd. Ожидается Docker is ready.'
+            Guide 'Если команда завершилась ошибкой, сохраните ее текст. Не удаляйте WSL-дистрибутивы и не сбрасывайте Docker.'
+            Help-Link '533-проверка-компонентов-windows'
+            Help-Link '534-установка-и-обновление-wsl-2'
+            return
+        }
+        if ($bootOff -and -not $hypervisorActive) {
+            Guide 'Гипервизор отключен в загрузочной конфигурации.'
+            Guide '1. Откройте PowerShell от имени администратора (на управляемом ПК согласуйте с администратором).'
+            Guide '   bcdedit /set hypervisorlaunchtype auto'
+            Guide '2. Сохраните работу, перезагрузите Windows, запустите Docker Desktop и повторите проверку.'
+            Help-Link '535-проверка-запуска-гипервизора-windows'
+            return
+        }
+        if (-not $hypervisorActive -and -not $firmwareEnabled) {
+            Guide 'Виртуализация не подтверждена. Сначала проверьте: Ctrl+Shift+Esc > Производительность > ЦП > Виртуализация.'
+            Guide 'Если отключена, включите AMD SVM / Intel VT-x в BIOS/UEFI по инструкции производителя.'
+            Guide 'Перед изменениями убедитесь, что доступен ключ восстановления BitLocker, если включено шифрование.'
+            Guide 'Сохраните настройки, перезагрузите Windows и повторите проверку.'
+            Guide 'Если виртуализация включена, не меняйте BIOS; проверьте WSL и гипервизор по инструкции.'
+            Help-Link '531-проверка-аппаратной-виртуализации'
+            Help-Link '532-включение-виртуализации-в-biosuefi'
+            return
+        }
+        Guide '1. Проверьте, что Docker Desktop открыт, первоначальная настройка завершена и выбран режим Linux containers.'
+        Guide '2. Закройте Docker Desktop через Quit. Сохраните работу во ВСЕХ WSL-дистрибутивах.'
+        Guide '3. В PowerShell выполните (остановит все WSL-дистрибутивы):'
+        Guide '   wsl --shutdown'
+        Guide '   wsl --status'
+        Guide '   wsl --version'
+        Guide '   wsl --update'
+        Guide '4. Запустите Docker Desktop и повторите docker-check-win.cmd.'
+        Guide 'Если WSL отсутствует или компоненты выключены, выполните инструкции 5.3.3 и 5.3.4.'
+        Guide 'Не используйте Reset to factory defaults или wsl --unregister.'
+        Help-Link '537-повторный-запуск-docker-desktop'
+        Help-Link '534-установка-и-обновление-wsl-2'
+        return
+    }
+    if ($results['Image download'] -ne 'PASS') {
+        Guide 'Engine работает, но скачивание hello-world не прошло.'
+        if ($pullError -match '429|toomanyrequests|rate limit') {
+            Guide 'Docker Hub ограничил скачивания. Войдите в Docker Hub через Docker Desktop или повторите позже.'
+        } elseif ($pullError -match 'x509|certificate|TLS') {
+            Guide 'Проверьте системную дату, доверенные сертификаты и настройки прокси Docker Desktop. Не отключайте TLS.'
+        } elseif ($pullError -match 'no space left|not enough disk') {
+            Guide 'Освободите место на диске без удаления пользовательских томов и данных Docker.'
+        } else {
+            Guide '1. Проверьте интернет, DNS и доступ к Docker Hub. В PowerShell:'
+            Guide '   Resolve-DnsName registry-1.docker.io'
+            Guide '   Test-NetConnection registry-1.docker.io -Port 443'
+            Guide '2. Проверьте прокси в Docker Desktop > Settings > Resources > Proxies (название зависит от версии).'
+        }
+        Guide 'Повторите в PowerShell: docker pull hello-world'
+        Help-Link '55-не-скачиваются-образы'
+    }
+    if ($results['Container execution'] -eq 'FAIL') {
+        Guide 'Образ доступен, но запуск контейнера не прошел.'
+        if ($runError -match 'exec format|no matching manifest') { Guide 'Проверьте архитектуру образа и режим Linux containers.' }
+        elseif ($runError -match 'no space left|not enough disk') { Guide 'Проверьте свободное место на диске.' }
+        else { Guide 'Сохраните работу, перезапустите Docker Desktop через Troubleshoot > Restart (остановит контейнеры).' }
+        Guide 'В PowerShell выполните:'
+        Guide '   docker run --rm --pull=never hello-world'
+        Guide 'Если ошибка повторяется, приложите полный текст и отчет диагностики. Не удаляйте тома и данные.'
+        Help-Link '56-не-запускаются-контейнеры'
+    }
+    Guide 'После исправления снова запустите docker-check-win.cmd.'
+}
 $code = 1
 try {
     Write-Host '=== Docker Desktop diagnostics (Windows) ==='
@@ -142,14 +267,15 @@ try {
     if ($cpu[0]) { Row INFO 'CPU' ($cpu[0].Name.Trim()) }
     $drive = $disks | Where-Object { $_.DeviceID -eq $env:SystemDrive } | Select-Object -First 1
     if ($drive) { Row INFO 'System disk' ("{0} {1:N1} GiB free" -f $drive.DeviceID,($drive.FreeSpace / 1GB)) }
-    if ($machine[0] -and $machine[0].HypervisorPresent -eq $true) {
+    $hypervisorActive = [bool]($machine[0] -and $machine[0].HypervisorPresent -eq $true)
+    $firmwareEnabled = [bool]($cpu[0] -and $cpu[0].VirtualizationFirmwareEnabled -eq $true)
+    if ($hypervisorActive) {
         Row PASS 'Virtualization' 'Hypervisor active; raw CPU flags are not conclusive.'
     } elseif ($cpu[0] -and $cpu[0].VirtualizationFirmwareEnabled -eq $true) {
         Row PASS 'Virtualization' 'Firmware virtualization enabled.'
     } else {
         Row WARN 'Virtualization' 'Not confirmed. Check Task Manager > CPU > Virtualization (README 5.3).'
     }
-    $wslFeaturesDisabled = $false
     try {
         $features = @(Get-CimInstance Win32_OptionalFeature -Filter "Name='VirtualMachinePlatform' OR Name='Microsoft-Windows-Subsystem-Linux'" -OperationTimeoutSec 10 | Select-Object Name,InstallState)
         Detail ($features | Format-Table -AutoSize | Out-String)
@@ -180,7 +306,7 @@ try {
             if ($bootOk) {
                 $line = $script:lastOutput -split '\r?\n' | Select-String 'hypervisorlaunchtype'
                 Detail ($line | Out-String)
-                if ($line -match 'hypervisorlaunchtype\s+Off') { Row WARN 'Hypervisor boot' 'Off; see README 5.3.5.' }
+                if ($line -match 'hypervisorlaunchtype\s+Off') { $bootOff = $true; Row WARN 'Hypervisor boot' 'Off; see README 5.3.5.' }
             } else { Detail 'Hypervisor boot setting unavailable without elevation.' }
         } catch { Detail "Hypervisor boot setting unavailable: $_" }
     }
@@ -225,24 +351,23 @@ try {
             $engine = Run-Native 'Docker Engine' $exe ($prefix + @('info','--format','{{.OSType}}')) 30
             $engine = $engine -and ($script:lastOutput.Trim() -eq 'linux')
             $engineMessage = if ($engine) { 'Running (Linux)' }
-                elseif ($wslFeaturesDisabled) { 'Unavailable; WSL/Virtual Machine Platform disabled. Enable features and restart Windows (README 5.3.3).' }
+                elseif ($wslFeaturesDisabled) { 'WSL / Virtual Machine Platform disabled; see recovery steps below.' }
                 else { Failure $script:lastOutput 'Engine unavailable or not in Linux mode; see README 5.3.' }
             Record 'Linux Engine' $engine $engineMessage
             if (-not $engine) {
                 $results['Image download']='SKIP'; $results['Container execution']='SKIP'
                 Row SKIP 'Image download' 'Linux Engine unavailable'
                 Row SKIP 'Container execution' 'Linux Engine unavailable'
-                if ($wslFeaturesDisabled) {
-                    Row INFO 'Next action' 'Enable missing Windows features as administrator, reboot, update WSL and start Docker Desktop. See README 5.3.3-5.3.4.'
-                }
             } else {
                 [void](Run-Native 'Engine resources' $exe ($prefix + @('info','--format','Server={{.ServerVersion}} OS={{.OSType}} Arch={{.Architecture}} CPUs={{.NCPU}} MemoryBytes={{.MemTotal}} Containers={{.Containers}} Running={{.ContainersRunning}} Images={{.Images}}')))
                 [void](Run-Native 'Docker storage usage' $exe ($prefix + @('system','df')) 30)
                 Write-Host 'Checking hello-world (Docker Hub and container runtime)...'
                 $pull = Run-Native 'Download official hello-world image' $exe ($prefix + @('pull','hello-world')) 180
+                $pullError = $script:lastOutput
                 Record 'Image download' $pull $(if ($pull) { 'hello-world available from Docker Hub' } else { Failure $script:lastOutput 'Download failed; see README 5.5 and report.' })
                 if ($pull -or (Run-Native 'Check cached hello-world image' $exe ($prefix + @('image','inspect','--format','{{.Id}}','hello-world')))) {
                     $ran = Run-Native 'Create and execute hello-world container' $exe ($prefix + @('run','--rm','--pull=never','hello-world')) 60
+                    $runError = $script:lastOutput
                     $passed = $ran -and ($script:lastOutput -match 'Hello from Docker!')
                     Record 'Container execution' $passed $(if ($passed) { 'Hello from Docker! (exit 0)' } else { Failure $script:lastOutput 'Container test failed; see README 5.6 and report.' })
                 } else { $results['Container execution']='SKIP'; Row SKIP 'Container execution' 'hello-world image unavailable' }
@@ -256,6 +381,8 @@ finally {
     $passed = @($results.Values | Where-Object { $_ -eq 'PASS' }).Count
     if ($code -eq 0) { Row PASS 'RESULT' "Docker is ready. ($passed/6 core checks passed)" }
     else { Row FAIL 'RESULT' "$passed/6 core checks passed. Follow failed steps; README section 5." }
-    if ($script:logOK) { Write-Host "Detailed report: $report"; Write-Host 'Review before sharing.' }
+    if ($code -ne 0) { try { Show-Recovery } catch { Detail "Recovery output error: $_"; Guide 'Откройте раздел Troubleshooting инструкции Docker и приложите отчет.' } }
+    else { Guide 'Docker готов. Можно переходить к установке n8n или Qdrant.' }
+    if ($script:logOK) { Write-Host "Detailed report: $report"; Guide 'Если исправление не помогло, отправьте преподавателю отчет после проверки на чувствительные данные.' }
 }
 exit $code
