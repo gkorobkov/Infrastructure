@@ -60,6 +60,7 @@ cd Infrastructure
 | Qdrant | Векторная база данных для RAG; Local или Cloud | [Установка Qdrant](Qdrant/README_Qdrant_Setup_ru.md) |
 | proxy | Запросы из браузера к внешним API при ограничениях CORS | [Установка Proxy](proxy/README_proxy_Setup_ru.md) |
 | tunnels | Публичные HTTPS-туннели к локальным приложениям | [Настройка туннелей](tunnels/README_tunnels_Setup_ru.md) |
+| profile | Локальный API учебного профиля для Tool Calling без Docker и ключа | [Запуск и управление](profile/README_profile_Setup_ru.md) |
 
 <a name="3-материалы-курса-ai-agents-lab"></a>
 

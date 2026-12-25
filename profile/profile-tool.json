@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "my_local_profile",
+  "title": "Мой учебный профиль",
+  "tool": {
+    "name": "get_my_profile",
+    "description": "Прочитай одно поле учебного профиля пользователя. Передай nickname для псевдонима, city для города или hobby для увлечения. Отвечай только по полученному значению.",
+    "parameters": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"field\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"nickname\",\n        \"city\",\n        \"hobby\"\n      ],\n      \"description\": \"Какое поле прочитать из учебного профиля\"\n    }\n  },\n  \"required\": [\n    \"field\"\n  ],\n  \"additionalProperties\": false\n}",
+    "strict": false,
+    "http": {
+      "method": "GET",
+      "url": "http://127.0.0.1:8765/profile",
+      "useProxy": false,
+      "mappings": [
+        {
+          "key": "field",
+          "value": "{{field}}",
+          "testValue": "hobby"
+        }
+      ],
+      "body": "",
+      "auth": {
+        "placement": "none",
+        "name": "",
+        "prefix": "",
+        "secretId": ""
+      }
+    }
+  },
+  "exampleRequest": {
+    "field": "hobby"
+  }
+}

@@ -8,6 +8,7 @@
   - [tunnels](#tunnels)
   - [proxy](#proxy)
   - [Qdrant](#qdrant)
+  - [profile](#profile)
 
 # Infrastructure
 
@@ -46,3 +47,9 @@ Local Qdrant vector database deployment with Docker Compose and persistent stora
 See [Qdrant setup and usage](Qdrant/README_Qdrant.md) and [Qdrant setup (Russian)](Qdrant/README_Qdrant_Setup_ru.md).
 
 Local container launchers use a component-local `.env` (created from `.env.example` if absent) and default to `./.vlm_data` for persistent data. Existing data is not automatically migrated.
+
+## profile
+
+Read-only local HTTP service for practicing tool calls with a fictional profile. Runs with Python 3 and no additional packages.
+
+See [profile setup and commands (Russian)](profile/README_profile_Setup_ru.md).
