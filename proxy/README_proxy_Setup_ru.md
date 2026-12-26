@@ -69,48 +69,48 @@ cd Infrastructure
 
 ## 3.2. Вариант B — Файл установки и запуска Proxy
 
-**Для macOS (Apple Silicon и Intel):** в Finder откройте [proxy-interactive-start-mac.command](proxy-interactive-start-mac.command) двойным щелчком. Используйте только файлы из доверенного репозитория Infrastructure.
+**Для macOS (Apple Silicon и Intel):** в Finder откройте [proxy-start-mac.command](proxy-start-mac.command) двойным щелчком. Используйте только файлы из доверенного репозитория Infrastructure.
 
 Если macOS сообщает, что Apple не удалось подтвердить безопасность файла (Gatekeeper), не перемещайте файл в Корзину. Нажмите «Готово». После проверки источника и содержимого скрипта откройте меню Apple → «Системные настройки» → «Конфиденциальность и безопасность», найдите сообщение о заблокированном файле в разделе «Безопасность» и, если вы доверяете файлу, нажмите «Всё равно открыть» (Open Anyway). Подтвердите открытие и при необходимости введите пароль. См. [инструкцию Apple](https://support.apple.com/ru-ru/102445). Если кнопка недоступна на управляемом Mac, обратитесь к администратору.
 
 **Альтернативный запуск через Terminal:** если вы проверили исходный код и доверяете ему, откройте Terminal в корневой папке Infrastructure (или Infrastructure-main) и выполните:
 
 ```bash
-/bin/sh proxy/proxy-interactive-start-mac.command
+/bin/sh proxy/proxy-start-mac.command
 ```
 
-Команда запускает тот же интерактивный скрипт через системную оболочку и не требует права исполнения файла. Если двойной щелчок не работает из-за отсутствия права исполнения после распаковки ZIP, из корня репозитория выполните:
+Команда запускает тот же скрипт через системную оболочку и не требует права исполнения файла. Если двойной щелчок не работает из-за отсутствия права исполнения после распаковки ZIP, из корня репозитория выполните:
 
 ```bash
-chmod +x proxy/proxy-interactive-start-mac.command
+chmod +x proxy/proxy-start-mac.command
 ```
 
 Не отключайте Gatekeeper, не удаляйте атрибут карантина рекурсивно и не используйте sudo для запуска Proxy. При предупреждении о вредоносном ПО или повреждённом файле не запускайте его.
 
-**Для Windows:** в Проводнике откройте [proxy-interactive-start-win.cmd](proxy-interactive-start-win.cmd) двойным щелчком.
+**Для Windows:** в Проводнике откройте [proxy-start-win.cmd](proxy-start-win.cmd) двойным щелчком.
 
-Введите origin доверенного сайта, например `https://ai-agents-lab.gkorobkov.ru`. Пустой ввод оставляет доступ только для loopback-origin. При необходимости подтвердите установку Node.js. Ожидается адрес Proxy в консоли и ответ /health со статусом ok. Не закрывайте окно, пока используете Proxy.
+Вводить адрес сайта не нужно: Proxy принимает запросы с любых origin и от HTTP-клиентов без Origin. Старые интерактивные файлы запуска также работают без запроса адреса. При необходимости подтвердите установку Node.js. Ожидается адрес Proxy в консоли и ответ /health со статусом ok. Не закрывайте окно, пока используете Proxy.
 
 **Запуск того же файла с параметрами из терминала (не требуется после двойного щелчка)**
 
-Если Proxy уже запущен, второй экземпляр не нужен. Используйте репозиторий из раздела 2. Выполните из корневой папки скачанного репозитория (Infrastructure или Infrastructure-main). Параметр `--allow-origin` явно разрешает запросы с выбранного доверенного сайта. Ниже пример для AI Agents Lab; для другого клиента укажите его точный origin (схема, домен и порт, если есть). Этот сайт не предразрешён по умолчанию.
+Если Proxy уже запущен, второй экземпляр не нужен. Используйте репозиторий из раздела 2. Выполните из корневой папки скачанного репозитория (Infrastructure или Infrastructure-main). Параметры не обязательны: список разрешённых сайтов отсутствует. Старый `--allow-origin` и переменная `PROXY_ALLOWED_ORIGINS` игнорируются для совместимости.
 
 macOS:
 
 ```bash
-sh proxy/proxy-start-mac.command --allow-origin https://ai-agents-lab.gkorobkov.ru
+sh proxy/proxy-start-mac.command
 ```
 
 Windows (PowerShell):
 
 ```powershell
-.\proxy\proxy-start-win.cmd --allow-origin https://ai-agents-lab.gkorobkov.ru
+.\proxy\proxy-start-win.cmd
 ```
 
 Linux:
 
 ```bash
-sh proxy/proxy-start-unix.sh --allow-origin https://ai-agents-lab.gkorobkov.ru
+sh proxy/proxy-start-unix.sh
 ```
 
 При первом запуске скрипт проверяет Node.js 22+. Если его нет, предлагает скачать локальную версию Node.js с проверкой SHA-256. Нажмите Enter для согласия. Для автоматической установки на macOS требуется macOS 13.5+; на более старых системах нужен совместимый Node.js 22+ или обновление ОС.
@@ -134,7 +134,7 @@ sh proxy/proxy-start-unix.sh --allow-origin https://ai-agents-lab.gkorobkov.ru
 ```bash
 node --version
 cd proxy
-node src/proxy-cli.js --allow-origin https://ai-agents-lab.gkorobkov.ru
+node src/proxy-cli.js
 ```
 
 Ожидается Node.js версии 22+ и URL Proxy в консоли. Команды подходят для Terminal и PowerShell. Если Node.js отсутствует, используйте основной скрипт или установите поддерживаемый Node.js с [официального сайта](https://nodejs.org/). npm install для запуска исходного Proxy не нужен.
@@ -144,22 +144,22 @@ node src/proxy-cli.js --allow-origin https://ai-agents-lab.gkorobkov.ru
 Откройте [http://localhost:8080/health](http://localhost:8080/health). Пример ответа:
 
 ```json
-{"status":"ok","service":"universal-http-proxy","version":"1.0.0"}
+{"status":"ok","service":"universal-http-proxy","version":"1.1.0"}
 ```
 
 Проверка обращения к публичному API без API Key (в PowerShell — `curl.exe`):
 
 ```bash
-curl -i "http://localhost:8080/proxy" -H "Origin: https://ai-agents-lab.gkorobkov.ru" -H "X-Proxy-Target-URL: https://example.com/"
+curl -i "http://localhost:8080/proxy" -H "X-Proxy-Target-URL: https://example.com/"
 ```
 
 Дополнительный пример запроса к Qdrant Cloud (в PowerShell — `curl.exe`; [настройка Qdrant](../Qdrant/README_Qdrant_Setup_ru.md)):
 
 ```bash
-curl -i "http://localhost:8080/proxy" -H "Origin: https://ai-agents-lab.gkorobkov.ru" -H "X-Proxy-Target-URL: https://YOUR_CLUSTER.cloud.qdrant.io/collections" -H "api-key: YOUR_API_KEY"
+curl -i "http://localhost:8080/proxy" -H "X-Proxy-Target-URL: https://YOUR_CLUSTER.cloud.qdrant.io/collections" -H "api-key: YOUR_API_KEY"
 ```
 
-Подставьте свой URL, ключ и фактический порт прокси. Заголовок Origin должен соответствовать разрешённому источнику. Прокси возвращает статус и тело ответа Qdrant.
+Подставьте свой URL, ключ и фактический порт прокси. Заголовок Origin указывать не нужно. Прокси возвращает статус и тело ответа Qdrant.
 
 # 5. Когда использовать Proxy
 
@@ -170,7 +170,7 @@ curl -i "http://localhost:8080/proxy" -H "Origin: https://ai-agents-lab.gkorobko
 | Браузер → Qdrant Local | OFF |
 | n8n → Qdrant | Не нужен для CORS |
 
-**Важно:** Proxy блокирует localhost и приватные IP-адреса в качестве целей запросов. Не используйте его для локального Qdrant. Браузер может запросить разрешение на доступ к локальной сети; разрешайте его только доверенному сайту. HTTP localhost поддерживается не во всех браузерных конфигурациях. Proxy не является туннелем и не предоставляет облачному n8n доступ к локальному Qdrant.
+**Важно:** любой сайт, которому браузер разрешил доступ к локальной сети, может обращаться к Proxy. Запускайте его на время работы и не открывайте порт для других устройств. Proxy блокирует localhost и приватные IP-адреса в качестве целей запросов. Не используйте его для локального Qdrant. Браузер может запросить разрешение на доступ к локальной сети; разрешайте его только доверенному сайту. HTTP localhost поддерживается не во всех браузерных конфигурациях. Proxy не является туннелем и не предоставляет облачному n8n доступ к локальному Qdrant.
 
 [Техническая документация Proxy (EN)](README_proxy.md) · [К оглавлению Infrastructure](../README_ru.md)
 
@@ -180,7 +180,21 @@ curl -i "http://localhost:8080/proxy" -H "Origin: https://ai-agents-lab.gkorobko
 | Проблема | Решение |
 |---|---|
 | Proxy недоступен | Проверьте /health и фактический порт из консоли |
-| CORS, `originAllowed:false` или `PROXY_ORIGIN_FORBIDDEN` в журнале | Proxy работает, но сайт не разрешён. Остановите его (Ctrl+C), запустите интерактивный файл из варианта B или команду из раздела запуска с `--allow-origin`, укажите точный origin доверенного сайта без пути и проверьте подключение снова. |
+| CORS, `originAllowed:false` или `PROXY_ORIGIN_FORBIDDEN` в журнале | Запущена старая версия. Остановите Proxy (Ctrl+C), обновите репозиторий и запустите обычный файл из варианта B. В консоли должно быть `Browser origins: any`. |
 | 401/403 | Проверьте ключ внешнего API |
 | Local Network Access | Разрешайте доступ только доверенному сайту |
 | Private destination blocked | Используйте прямой доступ к локальному сервису; не отключайте защиту Proxy |
+
+**Диагностические логи:** файл `proxy/logs/proxy.log` создаётся автоматически; полный путь указан при запуске. В нём видны версии Node.js и Proxy, параметры запуска и фактический порт, состояние запросов, origin без пути/параметров и имя хоста внешнего API, разрешение DNS, соединение, HTTP-статусы, перенаправления, время, переданные байты, ошибки и итоговые счётчики при остановке. Ключи API, исходные заголовки, полные URL, параметры и тела не записываются. Перед передачей лога проверьте его на наличие конфиденциальных имён хостов.
+
+Для просмотра новых строк в PowerShell из корня Infrastructure:
+
+```powershell
+Get-Content .\proxy\logs\proxy.log -Tail 30 -Wait
+```
+
+В Terminal на macOS:
+
+```bash
+tail -f proxy/logs/proxy.log
+```

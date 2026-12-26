@@ -58,17 +58,17 @@ There is no standalone graphical installer or launch UI. Open the downloaded rep
 
 ## 2.2. Option B — Proxy installation and start files
 
-For an interactive origin prompt, double-click `proxy-interactive-start-mac.command` (Finder) or `proxy-interactive-start-win.cmd` (Explorer). Enter an explicitly approved origin or leave it empty for loopback origins only.
+The legacy interactive launch files also start normally without asking for an origin. All browser origins are accepted by default; no website list is required.
 
 **macOS (Apple Silicon and Intel):** download/clone the complete repository and double-click `proxy/proxy-start-mac.command`. If executable permissions were lost when downloading a ZIP, run `sh proxy/proxy-start-mac.command` in Terminal from the repository root. No Homebrew or administrator password is needed. Automatic installation of Node.js 24 requires macOS 13.5+, as specified in [Node.js platform requirements](https://github.com/nodejs/node/blob/v24.22.3/BUILDING.md#platform-list). Older systems need a compatible preinstalled Node.js 22+ or an OS update.
 
-**macOS Gatekeeper / Finder troubleshooting:** if macOS cannot verify the downloaded launcher, dismiss the warning. Only after verifying the repository source and script contents, use Apple menu → System Settings → Privacy & Security → Open Anyway, if available, and confirm the exception for that file. See [Apple's instructions](https://support.apple.com/en-us/102445). Alternatively, from the repository root, run the reviewed interactive script explicitly using the system shell:
+**macOS Gatekeeper / Finder troubleshooting:** if macOS cannot verify the downloaded launcher, dismiss the warning. Only after verifying the repository source and script contents, use Apple menu → System Settings → Privacy & Security → Open Anyway, if available, and confirm the exception for that file. See [Apple's instructions](https://support.apple.com/en-us/102445). Alternatively, from the repository root, run the reviewed start script explicitly using the system shell:
 
 ```bash
-/bin/sh proxy/proxy-interactive-start-mac.command
+/bin/sh proxy/proxy-start-mac.command
 ```
 
-This does not require the executable bit. If the ZIP extraction lost that bit, restore it using `chmod +x proxy/proxy-interactive-start-mac.command`. Do not disable Gatekeeper, recursively remove quarantine attributes or run the proxy with sudo. Do not run files reported as malicious or damaged; contact your administrator if managed-device policy prevents execution.
+This does not require the executable bit. If the ZIP extraction lost that bit, restore it using `chmod +x proxy/proxy-start-mac.command`. Do not disable Gatekeeper, recursively remove quarantine attributes or run the proxy with sudo. Do not run files reported as malicious or damaged; contact your administrator if managed-device policy prevents execution.
 
 **Windows:** double-click `proxy/proxy-start-win.cmd`. It opens the PowerShell helper in a separate console window and returns immediately to the caller, so a project launcher can continue starting other services. Options are forwarded. The proxy console remains open after the helper exits so diagnostics stay visible; close it when finished.
 
@@ -76,7 +76,7 @@ This does not require the executable bit. If the ZIP extraction lost that bit, r
 
 Each entry point checks the proxy script and Node.js 22+. If a compatible Node.js is installed, it uses it. Otherwise it checks download/extraction/checksum utilities, reports the missing runtime, architecture, approximate download and disk sizes, and asks `Install ...? [Y/n]`. Press Enter to install, or type `n` to cancel. No runtime archive is downloaded before consent. The launcher downloads Node.js 24.22.3 from [the official release](https://nodejs.org/en/blog/release/v24.22.3/), checks SHA-256 against the official HTTPS checksum file, and extracts it into `proxy/.proxy-runtime/node`. This does not install a system package or change PATH. Later launches reuse it without downloading. macOS/Linux downloads are approximately 55–65 MB (250 MB free disk space); Windows downloads approximately 35–45 MB (200 MB free). Internet access is needed only when installing. The source launcher needs no npm packages.
 
-Options are forwarded, for example `sh proxy/proxy-start-unix.sh --allow-origin https://client.example` or `proxy\proxy-start-win.cmd --allow-origin https://client.example`. Run these commands locally on the computer hosting the proxy. For unattended execution, provision Node.js first; absence of interactive approval stops installation.
+Options are forwarded, for example `sh proxy/proxy-start-unix.sh --port 8080` or `proxy\proxy-start-win.cmd --port 8080`. Run these commands locally on the computer hosting the proxy. For unattended execution, provision Node.js first; absence of interactive approval stops installation.
 
 Alternatively use a platform-matching executable from successful CI artifacts, such as `universal-http-proxy-win32-x64.exe`, without Node.js.
 
@@ -95,17 +95,17 @@ If you prefer not to use the launch files, download the supported Node.js LTS (2
 ```bash
 node --version
 cd proxy
-node src/proxy-cli.js --allow-origin https://client.example
+node src/proxy-cli.js
 ```
 
-Expect Node.js 22+ and the local proxy URL. No npm install is required. Use only a trusted explicitly selected origin, or omit the option for loopback browser origins only. Open the reported URL's /health in a browser to verify startup. Stop with Ctrl+C.
+Expect Node.js 22+ and the local proxy URL. No npm install is required. All origins work with a plain launch. Legacy `--allow-origin` and `PROXY_ALLOWED_ORIGINS` are ignored for compatibility. Open the reported URL's /health in a browser to verify startup. Stop with Ctrl+C.
 
 # 3. How it works
 
 - Any trusted browser client chooses **per request** whether to use the proxy.
 - With Proxy OFF, the browser accesses the original URL unchanged.
 - With Proxy ON, the browser sends the original method, headers and body to `http://localhost:8080/proxy` and places the original complete URL in `X-Proxy-Target-URL`.
-- The proxy validates origin, destination and DNS, then makes the outbound request and returns status, headers and a streamed body.
+- The proxy validates the destination and DNS, then makes the outbound request and returns status, headers and a streamed body.
 - Loopback and private network targets are intentionally blocked (SSRF protection). This is designed for external APIs, not for localhost webhooks.
 
 Example browser request:
@@ -121,19 +121,19 @@ const result = await fetch('http://localhost:8080/proxy', {
 });
 ```
 
-Run `curl http://localhost:8080/health` to verify startup. To authorize `https://client.example`, launch `node src/proxy-cli.js --allow-origin https://client.example`. The `--allow-origin` option is repeatable and `PROXY_ALLOWED_ORIGINS` supports a comma-separated list. The `/proxy` endpoint requires an approved browser Origin (curl is not authorized by default). By default exact HTTP(S) loopback browser origins (localhost, 127.0.0.1 and [::1]) on any port are allowed. Lookalike hosts, paths and credentials are rejected. Explicitly authorize other websites using `--allow-origin` or `PROXY_ALLOWED_ORIGINS`. Startup lists additional exact browser origins only when explicitly configured; it does not list fixed development ports.
+Run `curl http://localhost:8080/health` to verify startup. All browser origins and non-browser clients (including clients without an Origin header) are accepted. Responses include `Access-Control-Allow-Origin: *` and support credentialless CORS preflight, including private-network preflight. There is no origin or public destination-domain allowlist. Browser-level local-network access permission may still be required. Legacy `--allow-origin` and `PROXY_ALLOWED_ORIGINS` are ignored; do not use them in new commands.
 
-For a curl smoke test to an external public endpoint after starting with `--allow-origin https://client.example`:
+For a curl smoke test to an external public endpoint:
 
 ```bash
-curl -i 'http://localhost:8080/proxy' -H 'Origin: https://client.example' -H 'X-Proxy-Target-URL: https://example.com/'
+curl -i 'http://localhost:8080/proxy' -H 'X-Proxy-Target-URL: https://example.com/'
 ```
 
 # 4. API contract
 
-`GET /health` returns `{"status":"ok","service":"universal-http-proxy","version":"1.0.0"}`.
+`GET /health` returns `{"status":"ok","service":"universal-http-proxy","version":"1.1.0"}`.
 
-`GET|POST|PUT|PATCH|DELETE|HEAD /proxy` uses the full target URL supplied in `X-Proxy-Target-URL`. The browser can only send the request headers allowed by Fetch. Transport-specific and hop-by-hop headers are not forwarded. Request and response bodies are passed as streams; response HTTP status is preserved. Upstream 4xx/5xx are not transformed into proxy errors. The proxy does not persist or log credentials.
+`GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS /proxy` uses the full target URL supplied in `X-Proxy-Target-URL`. The browser can only send the request headers allowed by Fetch. Transport-specific and hop-by-hop headers are not forwarded. Request and response bodies are passed as streams; response HTTP status is preserved. Upstream 4xx/5xx are not transformed into proxy errors. The proxy does not persist or log credentials.
 
 Proxy-generated errors use `{"error":{"code":"...","message":"...","requestId":"..."}}` with a suitable HTTP status. Redirects are followed after validating each destination; redirects requiring replay of a streaming body are rejected. Credential headers are removed on cross-origin redirects.
 
@@ -142,7 +142,8 @@ SSE (text/event-stream), JSON, multipart/form-data, binary downloads, headers an
 # 5. Security boundaries
 
 - Listener binds to `127.0.0.1` only.
-- Strict Host and Origin allowlists.
+- Loopback-only listener and exact Host validation to prevent DNS rebinding; no Origin allowlist.
+- Any website with browser-authorized access to localhost may use the proxy. Use trusted websites and stop the process when it is not needed; do not expose the port to other devices.
 - Only HTTP and HTTPS upstream URLs.
 - Private, loopback, link-local, special-purpose and metadata IP destinations are blocked, including IPv6.
 - DNS results are validated and the actual network connection is pinned to a validated IP to prevent DNS rebinding.
@@ -171,8 +172,8 @@ Launcher verification: `npm test` covers the Windows entry point on Windows and 
 
 Launchers save logs to `proxy/logs/proxy.log` and print the absolute path. Direct CLI runs use `logs/proxy.log` relative to the working directory; override with `PROXY_LOG_PATH`. Events also appear in the console. On startup a file larger than 5 MiB moves to `.log.1`; one previous file is retained. Logs can grow during a long session.
 
-Requests record ID, endpoint category, method, status, duration, completion flag and proxy error code. Match `X-Proxy-Request-ID` in DevTools. Headers, target URLs, query strings and bodies are omitted. An unwritable log path prevents startup with a console error.
+Every JSON log event contains a timestamp, level, session ID and process ID. Startup records the proxy and Node.js versions, platform/architecture, log path, requested port, configuration and origin policy. Port attempts/fallbacks and actual listening address are recorded. Each request has its own ID and a start/end event: endpoint, method, canonical browser origin (or none), preflight type, proxy HTTP status, completion flag, duration and active request count. Relay events include public target hostname, protocol and port, DNS validation timing, connection and upstream response timing/status, redirects, upload/download byte counts and safe error codes. Shutdown records uptime and totals for requests, health checks, preflights, relay requests, failures, disconnects and transferred bytes. Match `X-Proxy-Request-ID` in DevTools. Raw headers, authorization values, API keys, full target URLs, paths, query strings and bodies are omitted. Hostnames/origins are diagnostic metadata; review before sharing logs. An unwritable log path prevents startup with a console error.
 
 Windows live view from the repository root: `Get-Content ./proxy/logs/proxy.log -Tail 30 -Wait`. macOS: `tail -f proxy/logs/proxy.log`.
 
-If the proxy log shows `originAllowed:false` or `PROXY_ORIGIN_FORBIDDEN` on `/health` (older builds may log HTTP 200), the proxy is running but the browser origin is not approved. Opening /health directly can still succeed because that navigation does not send an Origin. Stop the old proxy with Ctrl+C and restart using the interactive launcher or `--allow-origin https://client.example`, substituting the exact trusted site's origin (without a path or trailing slash). Verify that startup lists the approved origin, then check the connection again in the browser. Do not disable browser security or allow arbitrary origins. If startup prints 8081 or higher, another process owns 8080: stop the old instance or use the printed URL in the client.
+If an older instance reports `originAllowed:false` or `PROXY_ORIGIN_FORBIDDEN`, stop it with Ctrl+C, update the repository and start version 1.1.0 or later using the ordinary launcher without arguments. The startup banner should show `Browser origins: any`. If startup prints 8081 or higher, another process owns 8080: stop the old instance or use the printed URL in the client. If the browser still blocks access, check its local network permission and the actual proxy port; do not disable browser security.

@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { createProxyServer, listen } from '../src/proxy-server.js';
+import { createProxyServer, listen, PROXY_VERSION } from '../src/proxy-server.js';
 import { isPublicIP, parseTarget, resolvePublicTarget, filterHeaders } from '../src/proxy-security.js';
 
 let upstream, server, origin, upstreamPort, proxyUrl;
@@ -9,7 +9,8 @@ const permitted='http://localhost:5173';
 
 test('health uses the general product identifier', async()=>{
   const response = await fetch(proxyUrl + '/health');
-  assert.equal((await response.json()).service, 'universal-http-proxy');
+  const health=await response.json();
+  assert.equal(health.service, 'universal-http-proxy');assert.equal(health.version,PROXY_VERSION);
 });
 function bind(server){return new Promise(resolve=>server.listen(0,'127.0.0.1',()=>resolve(server.address().port)));}
 function close(server){return new Promise(resolve=>server.close(resolve));}
@@ -26,7 +27,7 @@ before(async()=>{
     if(req.url==='/final'){res.writeHead(200);res.end('redirected');return;}
     if(req.url==='/fail'){res.writeHead(429,{'Content-Type':'text/plain','Retry-After':'12'});res.end('slow down');return;}
     const body=await incomingBody(req);
-    res.writeHead(200,{'Content-Type':'application/json','X-Upstream-Custom':'yes'});
+    res.writeHead(200,{'Content-Type':'application/json','X-Upstream-Custom':'yes','X-Proxy-Request-ID':'upstream-id'});
     res.end(JSON.stringify({method:req.method,url:req.url,headers:req.headers,bodyBase64:body.toString('base64')}));
   });
   upstreamPort=await bind(upstream);
@@ -46,11 +47,15 @@ test('health and unknown route',async()=>{
 test('preflight includes requested authorization and target header',async()=>{
   const r=await fetch(proxyUrl+'/proxy',{method:'OPTIONS',headers:{Origin:permitted,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization, content-type, x-proxy-target-url'}});
   assert.equal(r.status,204);assert.match(r.headers.get('access-control-allow-headers'),/authorization/);
-  assert.equal(r.headers.get('access-control-allow-origin'),permitted);
+  assert.equal(r.headers.get('access-control-allow-origin'),'*');
 });
-test('deny missing or unknown Origin',async()=>{
-  for(const headers of [{'X-Proxy-Target-URL':origin},proxyHeaders(origin,{Origin:'https://evil.test'})]){
-    const r=await fetch(proxyUrl+'/proxy',{headers});assert.equal(r.status,403);
+test('any browser origin and direct clients work without approval',async()=>{
+  for(const source of [undefined,'https://client.example','https://another.example:8443','http://localhost:18743','null']){
+    const headers={'X-Proxy-Target-URL':origin,...(source!==undefined?{Origin:source}:{})};
+    const r=await fetch(proxyUrl+'/proxy',{headers});
+    assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),'*');
+    assert.equal(r.headers.get('access-control-allow-credentials'),null);
+    assert.equal((await r.json()).headers.origin,undefined);
   }
 });
 test('request method, repeated query, headers, body bytes and response headers',async()=>{
@@ -112,7 +117,7 @@ test('dynamic loopback port health, preflight and relay', async()=>{
   for(const endpoint of ['/health','/proxy']) {
     const r=await fetch(proxyUrl+endpoint,{headers:proxyHeaders(origin,{Origin:browserOrigin})});
     assert.equal(r.status,200);
-    assert.equal(r.headers.get('access-control-allow-origin'),browserOrigin);
+    assert.equal(r.headers.get('access-control-allow-origin'),'*');
     await r.text();
   }
   const r=await fetch(proxyUrl+'/proxy',{method:'OPTIONS',headers:{Origin:browserOrigin,'Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'api-key, x-proxy-target-url'}});
@@ -127,50 +132,76 @@ test('request logs contain rejection and request ID',async()=>{
     const r=await fetch(`http://127.0.0.1:${port}/proxy`,{headers:proxyHeaders('http://127.0.0.1/?key=hidden-secret',{Authorization:'Bearer hidden-secret'})});
     await r.text();
     await new Promise(resolve=>setImmediate(resolve));
-    assert.equal(entries[0].requestId,r.headers.get('x-proxy-request-id'));
-    assert.equal(entries[0].errorCode,'PROXY_TARGET_FORBIDDEN');
-    assert.equal(entries[0].status,403);
+    const finished=entries.find(x=>x.event==='request');
+    assert.equal(finished.requestId,r.headers.get('x-proxy-request-id'));
+    assert.equal(finished.errorCode,'PROXY_TARGET_FORBIDDEN');
+    assert.equal(finished.status,403);
+    assert.ok(entries.some(x=>x.event==='target-resolution-error' && x.errorCode==='PROXY_TARGET_FORBIDDEN'));
+    assert.equal(logged.getProxyStats().failed,1);
     assert.ok(!JSON.stringify(entries).includes('hidden-secret'));
   } finally {await close(logged);}
 });
 
-test('public HTTPS origin requires explicit approval for health and relay; local origins remain allowed', async()=>{
-  const publicOrigin='https://client.example';
-  const loopbackOrigin='http://localhost:18743';
+test('any origin works for health, browser preflight, and relay without configuration', async()=>{
+  for(const source of ['https://client.example','https://another.example:444','http://localhost:18743','null']){
+    const preflight={'Access-Control-Request-Method':'GET','Access-Control-Request-Private-Network':'true',Origin:source};
+    for (const endpoint of ['/health','/proxy']) {
+      const opt=await fetch(proxyUrl+endpoint,{method:'OPTIONS',headers:{...preflight,'Access-Control-Request-Headers':'api-key, x-proxy-target-url, x-custom'}});
+      assert.equal(opt.status,204);assert.equal(opt.headers.get('access-control-allow-origin'),'*');
+      assert.equal(opt.headers.get('access-control-allow-private-network'),'true');
+      assert.match(opt.headers.get('access-control-allow-headers'),/api-key/);
+    }
+    const health=await fetch(proxyUrl+'/health',{headers:{Origin:source}});
+    assert.equal(health.status,200);assert.equal(health.headers.get('access-control-allow-origin'),'*');await health.text();
+    const relay=await fetch(proxyUrl+'/proxy',{headers:proxyHeaders(origin+'/readyz',{Origin:source,'api-key':'fixture'})});
+    assert.equal(relay.status,200);assert.equal(relay.headers.get('access-control-allow-origin'),'*');
+    assert.equal((await relay.json()).headers['api-key'],'fixture');
+  }
+});
+test('request lifecycle logs upstream timing, status, bytes and redirects without secrets',async()=>{
   const entries=[];
-  const denied=createProxyServer({port:0,logger:entry=>entries.push(entry)});
-  const deniedPort=await listen(denied,0);
-  const approved=createProxyServer({port:0,allowedOrigins:[publicOrigin],
+  const logged=createProxyServer({port:0,logger:entry=>entries.push(entry),
     resolveTarget:async()=> (_host,opts,callback)=>opts?.all ? callback(null,[{address:'127.0.0.1',family:4}]) : callback(null,'127.0.0.1',4)});
-  const approvedPort=await listen(approved,0);
-  const request=(port,path,headers={},method='GET')=>fetch('http://127.0.0.1:'+port+path,{headers,method});
+  const port=await listen(logged,0);
+  const local='http://127.0.0.1:'+port;
   try {
-    let r=await request(deniedPort,'/health',{Origin:publicOrigin});
-    assert.equal(r.status,403);
-    assert.equal(r.headers.get('access-control-allow-origin'),null);
-    assert.equal((await r.json()).error.code,'PROXY_ORIGIN_FORBIDDEN');
+    const secret='very-private-fixture-secret';
+    const body=Buffer.from(secret);
+    const r=await fetch(local+'/proxy',{method:'POST',headers:proxyHeaders(origin+'/echo?key='+secret,{Origin:'https://client.example','Authorization':'Bearer '+secret,'api-key':secret}),body});
+    const result=await r.text();
     await new Promise(resolve=>setImmediate(resolve));
-    assert.equal(entries[0].errorCode,'PROXY_ORIGIN_FORBIDDEN');
-    assert.equal(entries[0].originAllowed,false);
-    r=await request(deniedPort,'/health');
-    assert.equal(r.status,200); await r.text();
-    r=await request(deniedPort,'/health',{Origin:loopbackOrigin});
-    assert.equal(r.status,200); assert.equal(r.headers.get('access-control-allow-origin'),loopbackOrigin); await r.text();
-    const preflight={'Access-Control-Request-Method':'GET','Access-Control-Request-Private-Network':'true',Origin:publicOrigin};
-    r=await request(deniedPort,'/health',preflight,'OPTIONS');
-    assert.equal(r.status,403); assert.equal(r.headers.get('access-control-allow-private-network'),null); await r.text();
-    r=await request(approvedPort,'/health',preflight,'OPTIONS');
-    assert.equal(r.status,204); assert.equal(r.headers.get('access-control-allow-private-network'),'true');
-    assert.equal(r.headers.get('access-control-allow-origin'),publicOrigin);
-    r=await request(approvedPort,'/health',{Origin:publicOrigin});
-    assert.equal(r.status,200); assert.equal(r.headers.get('access-control-allow-origin'),publicOrigin);
-    assert.equal((await r.json()).service,'universal-http-proxy');
-    r=await request(approvedPort,'/proxy',{...preflight,'Access-Control-Request-Headers':'api-key, x-proxy-target-url'},'OPTIONS');
-    assert.equal(r.status,204); assert.equal(r.headers.get('access-control-allow-origin'),publicOrigin);
-    r=await request(approvedPort,'/proxy',proxyHeaders(origin+'/readyz',{Origin:publicOrigin,'api-key':'fixture'}));
-    assert.equal(r.status,200); assert.equal(r.headers.get('access-control-allow-origin'),publicOrigin);
-    assert.equal((await r.json()).headers['api-key'],'fixture');
-    r=await request(approvedPort,'/health',{Origin:publicOrigin+'.evil.test'});
-    assert.equal(r.status,403); assert.equal(r.headers.get('access-control-allow-origin'),null); await r.text();
-  } finally { await close(denied); await close(approved); }
+    const requestId=r.headers.get('x-proxy-request-id');
+    assert.notEqual(requestId,'upstream-id');
+    const events=entries.filter(x=>x.requestId===requestId);
+    for(const event of ['request-start','target-resolution-start','target-resolution-complete','upstream-start','upstream-connected','upstream-response','request'])assert.ok(events.some(x=>x.event===event),event);
+    const final=events.find(x=>x.event==='request');
+    assert.equal(final.clientOrigin,'https://client.example');
+    assert.equal(final.targetHost,'example.test');assert.equal(final.targetPort,upstreamPort);
+    assert.equal(final.upstreamStatus,200);assert.equal(final.status,200);
+    assert.equal(final.uploadBytes,body.length);assert.equal(final.downloadBytes,Buffer.byteLength(result));
+    assert.equal(final.completed,true);assert.equal(final.activeRequests,0);
+    const redirect=await fetch(local+'/proxy',{headers:proxyHeaders(origin+'/redirect')});
+    await redirect.text();await new Promise(resolve=>setImmediate(resolve));
+    assert.ok(entries.some(x=>x.event==='upstream-redirect' && x.upstreamStatus===302));
+    assert.equal(entries.find(x=>x.event==='request' && x.requestId===redirect.headers.get('x-proxy-request-id')).redirects,1);
+    assert.equal(logged.getProxyStats().requests,2);assert.equal(logged.getProxyStats().active,0);
+    assert.ok(!JSON.stringify(entries).includes(secret));assert.ok(!JSON.stringify(entries).includes('/echo?'));
+  } finally {await close(logged);}
+});
+test('origin policy does not bypass Host or destination protections',async()=>{
+  const protectedServer=createProxyServer({port:0});
+  const p=await listen(protectedServer,0);
+  try {
+    for(const source of [undefined,'https://any.example','null']){
+      const r=await fetch('http://127.0.0.1:'+p+'/proxy',{headers:{'X-Proxy-Target-URL':'http://127.0.0.1/',...(source?{Origin:source}:{})}});
+      assert.equal(r.status,403);assert.equal((await r.json()).error.code,'PROXY_TARGET_FORBIDDEN');
+    }
+    const host=await new Promise((resolve,reject)=>{
+      http.get({hostname:'127.0.0.1',port:p,path:'/health',headers:{Host:'untrusted.example:'+p}},res=>{
+        let body='';res.setEncoding('utf8');res.on('data',chunk=>body+=chunk);
+        res.on('end',()=>resolve({status:res.statusCode,body:JSON.parse(body)}));
+      }).on('error',reject);
+    });
+    assert.equal(host.status,403);assert.equal(host.body.error.code,'PROXY_HOST_FORBIDDEN');
+  } finally {await close(protectedServer);}
 });

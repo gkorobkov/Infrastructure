@@ -2,7 +2,7 @@
 .SYNOPSIS
 Check prerequisites, offer a private Node.js installation, then start Universal HTTP Proxy.
 .EXAMPLE
-.\proxy-start-win.ps1 --allow-origin https://client.example
+.\proxy-start-win.ps1 --port 8080
 #>
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'

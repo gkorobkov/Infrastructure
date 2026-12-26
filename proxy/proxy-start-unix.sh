@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Check/install Node.js and start Universal HTTP Proxy on macOS or Linux.
-# Usage: sh proxy/proxy-start-unix.sh [--allow-origin https://client.example]
+# Usage: sh proxy/proxy-start-unix.sh [--port 8080]
 set -eu
 cd "$(dirname "$0")"
 fail() { printf '[ERROR] %s\n' "$*" >&2; exit 1; }

@@ -57,23 +57,13 @@ export async function resolvePublicTarget(url, lookup = dns.lookup) {
   return (_hostname, options, callback) => options?.all ? callback(null, [{address:selected.address,family:selected.family}]) : callback(null, selected.address, selected.family);
 }
 
-export function originAllowed(value, allowedOrigins) {
-  if (typeof value !== 'string') return false;
-  if (allowedOrigins.includes(value)) return true;
-  try {
-    const url = new URL(value);
-    return url.origin === value && ['http:', 'https:'].includes(url.protocol) &&
-      ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  } catch { return false; }
-}
-
 export function safeHost(header, port) {
   return header === `localhost:${port}` || header === `127.0.0.1:${port}`;
 }
 
 const hop = new Set(['connection','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','transfer-encoding','upgrade']);
 const requestBlocked = new Set(['host','content-length','origin','referer','cookie','cookie2','forwarded','x-forwarded-for','x-forwarded-host','x-forwarded-proto','via','x-proxy-target-url','access-control-request-method','access-control-request-headers','access-control-request-private-network']);
-const responseBlocked = new Set(['set-cookie','set-cookie2','access-control-allow-origin','access-control-allow-methods','access-control-allow-headers','access-control-allow-credentials','access-control-expose-headers','access-control-allow-private-network']);
+const responseBlocked = new Set(['x-proxy-request-id','set-cookie','set-cookie2','access-control-allow-origin','access-control-allow-methods','access-control-allow-headers','access-control-allow-credentials','access-control-expose-headers','access-control-allow-private-network']);
 
 export function filterHeaders(source, direction) {
   const omit = new Set(hop);
@@ -87,10 +77,4 @@ export function filterHeaders(source, direction) {
     if (value !== undefined) cleaned[name] = value;
   }
   return cleaned;
-}
-
-export function requireBrowserOrigin(request, origins) {
-  if (!originAllowed(request.headers.origin, origins)) {
-    throw new ProxyError(403, 'PROXY_ORIGIN_FORBIDDEN', 'Origin is missing or not allowed.');
-  }
 }
