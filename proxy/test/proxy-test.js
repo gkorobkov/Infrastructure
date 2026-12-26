@@ -133,3 +133,44 @@ test('request logs contain rejection and request ID',async()=>{
     assert.ok(!JSON.stringify(entries).includes('hidden-secret'));
   } finally {await close(logged);}
 });
+
+test('public HTTPS origin requires explicit approval for health and relay; local origins remain allowed', async()=>{
+  const publicOrigin='https://client.example';
+  const loopbackOrigin='http://localhost:18743';
+  const entries=[];
+  const denied=createProxyServer({port:0,logger:entry=>entries.push(entry)});
+  const deniedPort=await listen(denied,0);
+  const approved=createProxyServer({port:0,allowedOrigins:[publicOrigin],
+    resolveTarget:async()=> (_host,opts,callback)=>opts?.all ? callback(null,[{address:'127.0.0.1',family:4}]) : callback(null,'127.0.0.1',4)});
+  const approvedPort=await listen(approved,0);
+  const request=(port,path,headers={},method='GET')=>fetch('http://127.0.0.1:'+port+path,{headers,method});
+  try {
+    let r=await request(deniedPort,'/health',{Origin:publicOrigin});
+    assert.equal(r.status,403);
+    assert.equal(r.headers.get('access-control-allow-origin'),null);
+    assert.equal((await r.json()).error.code,'PROXY_ORIGIN_FORBIDDEN');
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(entries[0].errorCode,'PROXY_ORIGIN_FORBIDDEN');
+    assert.equal(entries[0].originAllowed,false);
+    r=await request(deniedPort,'/health');
+    assert.equal(r.status,200); await r.text();
+    r=await request(deniedPort,'/health',{Origin:loopbackOrigin});
+    assert.equal(r.status,200); assert.equal(r.headers.get('access-control-allow-origin'),loopbackOrigin); await r.text();
+    const preflight={'Access-Control-Request-Method':'GET','Access-Control-Request-Private-Network':'true',Origin:publicOrigin};
+    r=await request(deniedPort,'/health',preflight,'OPTIONS');
+    assert.equal(r.status,403); assert.equal(r.headers.get('access-control-allow-private-network'),null); await r.text();
+    r=await request(approvedPort,'/health',preflight,'OPTIONS');
+    assert.equal(r.status,204); assert.equal(r.headers.get('access-control-allow-private-network'),'true');
+    assert.equal(r.headers.get('access-control-allow-origin'),publicOrigin);
+    r=await request(approvedPort,'/health',{Origin:publicOrigin});
+    assert.equal(r.status,200); assert.equal(r.headers.get('access-control-allow-origin'),publicOrigin);
+    assert.equal((await r.json()).service,'universal-http-proxy');
+    r=await request(approvedPort,'/proxy',{...preflight,'Access-Control-Request-Headers':'api-key, x-proxy-target-url'},'OPTIONS');
+    assert.equal(r.status,204); assert.equal(r.headers.get('access-control-allow-origin'),publicOrigin);
+    r=await request(approvedPort,'/proxy',proxyHeaders(origin+'/readyz',{Origin:publicOrigin,'api-key':'fixture'}));
+    assert.equal(r.status,200); assert.equal(r.headers.get('access-control-allow-origin'),publicOrigin);
+    assert.equal((await r.json()).headers['api-key'],'fixture');
+    r=await request(approvedPort,'/health',{Origin:publicOrigin+'.evil.test'});
+    assert.equal(r.status,403); assert.equal(r.headers.get('access-control-allow-origin'),null); await r.text();
+  } finally { await close(denied); await close(approved); }
+});

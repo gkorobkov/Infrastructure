@@ -41,7 +41,17 @@ export function createProxyServer(options={}) {
     try {
       const localPort=server.address()?.port || config.port;
       if(!safeHost(request.headers.host,localPort)) throw new ProxyError(403,'PROXY_HOST_FORBIDDEN','Invalid Host header.');
-      if(request.url==='/health' && request.method==='GET') {
+      if(request.url==='/health') {
+        // Direct health diagnostics (no Origin) remain available. A browser
+        // health check must obey the same origin policy as the relay.
+        if(origin !== undefined || request.method === 'OPTIONS') requireBrowserOrigin(request,config.allowedOrigins);
+        if(request.method==='OPTIONS' && request.headers['access-control-request-method']==='GET' &&
+          !request.headers['access-control-request-headers']) {
+          response.setHeader('Access-Control-Allow-Methods','GET');
+          if(request.headers['access-control-request-private-network']==='true') response.setHeader('Access-Control-Allow-Private-Network','true');
+          response.writeHead(204);response.end();return;
+        }
+        if(request.method!=='GET') throw new ProxyError(405,'PROXY_METHOD_NOT_ALLOWED','Unsupported health method.');
         const result=Buffer.from(JSON.stringify({status:'ok',service:'universal-http-proxy',version:'1.0.0'}));
         response.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Content-Length':result.length,'Cache-Control':'no-store'});response.end(result);return;
       }

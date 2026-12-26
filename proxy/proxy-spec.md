@@ -7,7 +7,7 @@
 **Purpose:** universal forward HTTP proxy for individual requests from a trusted web UI. External API target is supplied by request, not configured in the daemon.
 
 1. Default listener: `127.0.0.1:8080`; automatic fallback to the next 10 ports.
-2. Health: `GET /health` without credentials; response JSON with service name, status and version.
+2. Health: `GET /health` without credentials; response JSON with service name, status and version. Direct requests without Origin are supported; browser requests and network-access preflights require an allowed origin.
 3. Request: `METHOD /proxy`, `X-Proxy-Target-URL: <absolute HTTP(S) URL>`, native end-to-end request headers and original request body stream.
 4. Response: original HTTP status; allowed end-to-end response headers; original byte stream, with no forced JSON serialization or decompression. `Set-Cookie` and upstream CORS headers are intentionally removed.
 5. CORS: loopback development origins by default; external websites must be explicitly authorized with repeatable `--allow-origin` or `PROXY_ALLOWED_ORIGINS`. Exact Origin allowlist, `OPTIONS` preflight, no browser credentials; `Access-Control-Expose-Headers: *` for credentialless fetch. Browser network-access preflight recognized for allowed origins.

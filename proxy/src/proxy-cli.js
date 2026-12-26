@@ -89,6 +89,8 @@ Health: http://localhost:${actual}/health
 Log file: ${logPath}
 Loopback browser origins: HTTP(S) localhost / 127.0.0.1 / [::1], any port${allowedOrigins.length ? '\nAdditional exact browser origins:\n' + allowedOrigins.map(o => '  ' + o).join('\n') : ''}
 
+Public browser clients require --allow-origin with their exact scheme://host[:port]. If logs show PROXY_ORIGIN_FORBIDDEN, restart with the trusted origin.
+
 Press Ctrl+C to stop.`);
     let closing = false;
     for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
